@@ -77,9 +77,7 @@ describe("renderCreditsView (scroll)", () => {
   });
 
   it("links the themeable stylesheet served on the route", () => {
-    expect(renderCreditsView(sample)).toContain(
-      'href="/integrations/stream-end-credits/theme.css"',
-    );
+    expect(renderCreditsView(sample)).toContain('href="/plugins/stream-end-credits/theme.css"');
   });
 });
 

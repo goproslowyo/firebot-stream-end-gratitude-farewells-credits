@@ -1,4 +1,4 @@
-import type { Firebot } from "@crowbartools/firebot-custom-scripts-types";
+import type { EffectType } from "@crowbartools/firebot-types";
 import { type EventMetadata, extractCredit } from "../credits/extract";
 import type { CreditStore } from "../credits/store";
 import { BUILT_IN_CREDIT_TYPES, type BuiltInCreditType } from "../credits/types";
@@ -20,14 +20,13 @@ const CREDIT_TYPE_OPTIONS = BUILT_IN_CREDIT_TYPES.map(
  * event, pick the credit type, and it derives the username (+ amount) from the event metadata and
  * adds a credit to the shared store.
  */
-export function buildRegisterEventEffect(
-  store: CreditStore,
-): Firebot.EffectType<RegisterEventModel> {
+export function buildRegisterEventEffect(store: CreditStore): EffectType<RegisterEventModel> {
   return {
     definition: {
       id: REGISTER_EVENT_EFFECT_ID,
       name: "Stream Credits: Register Event",
-      description: "Add a credit from the attached Firebot event's metadata (username + amount).",
+      description:
+        "Add whoever triggered this event (a follow, sub, cheer, raid…) to the credits, with the amount where there is one.",
       icon: "fad fa-user-plus",
       categories: ["scripting"],
     },

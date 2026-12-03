@@ -1,18 +1,19 @@
-import type { Firebot } from "@crowbartools/firebot-custom-scripts-types";
+import firebot, { type Plugin } from "@crowbartools/firebot-types";
 import { CreditStore } from "./credits/store";
-import { registerEffects } from "./effects";
+import { buildEffects } from "./effects";
 import { renderCreditsHtml } from "./effects/generate-credits";
-import { emitCreditsEnded, registerCreditsEndedEvent } from "./events/credits-ended";
+import { CREDITS_EVENT_SOURCE, emitCreditsEnded } from "./events/credits-ended";
+import { detectLanIp } from "./server/lan-ip";
 import { CreditsServer } from "./server/server";
 import { buildGratitudeSummaryVariable } from "./variables/gratitude-summary";
 import { THEME_OPTION_NAMES } from "./view/themes";
 
 /**
- * Script parameters surfaced in Firebot's startup-script settings UI.
- * Kept minimal for the scaffold; display/credit options arrive with later issues.
+ * Plugin parameters surfaced in Firebot's plugin settings UI (Settings ▸ Plugins & Scripts). There is
+ * no "Enabled" parameter: Firebot's own per-plugin enable/disable switch replaces the old master
+ * switch.
  */
-interface Params {
-  enabled: boolean;
+type Params = {
   webServerHost: string;
   theme: string;
   customCss: string;
@@ -20,154 +21,160 @@ interface Params {
   titleTagline: string;
   scrollPxPerSecond: number;
   slideSeconds: number;
-}
+};
 
-/** Holds the running server so `stop()` can tear its route down on script unload/reload. */
-let creditsServer: CreditsServer | undefined;
+const LOG_PREFIX = "[stream-end-credits]";
+
+/** Where the theme gallery (with screenshots) lives; shown next to the Theme setting. */
+const THEMES_URL =
+  "https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/blob/main/THEMES.md";
+
+/** This computer's most likely LAN address, shown beside the (blank = automatic) host setting. */
+const DETECTED_LAN_IP = detectLanIp();
 
 /** The session credit store, shared across effects/variables. Empty on load (session start). */
 const creditStore = new CreditStore();
 
-const MANIFEST = {
-  name: "Stream-End Gratitude, Farewells & Credits",
-  description:
-    "Rolling end-credits served over Firebot's web server, plus a Discord gratitude summary.",
-  author: "goproslowyo",
-  version: "0.4.0",
-  // Firebot major version this script targets.
-  firebotVersion: "5",
-} as const;
-
-const script: Firebot.CustomScript<Params> = {
-  getScriptManifest: () => ({ ...MANIFEST }),
-
-  getDefaultParameters: () => ({
-    enabled: {
-      type: "boolean",
-      title: "Enabled",
-      default: true,
-      description: "Enabled",
-      secondaryDescription: "Master switch for the stream-end script.",
+/**
+ * Serves the credits views. `firebot` is only reachable while Firebot is running the plugin, so
+ * everything that touches it is deferred into callbacks rather than run at module load (Firebot
+ * also loads this file in isolation just to read the manifest and parameter schema).
+ */
+const creditsServer = new CreditsServer(
+  { info: (message) => firebot.logger.info(message) },
+  {
+    onCreditsEnded: (generationId) => {
+      // Wrapped so a synchronous throw is logged too, instead of failing the completion request.
+      Promise.resolve()
+        .then(() => emitCreditsEnded(firebot.events, { generationId }))
+        .catch((error: unknown) => {
+          firebot.logger.error(`${LOG_PREFIX} failed to fire Credits Ended`, error);
+        });
     },
-    webServerHost: {
-      type: "string",
-      title: "Web Server Host",
-      default: "localhost",
-      description: "Hostname or LAN IP OBS uses to reach Firebot's web server (port 7472).",
-      secondaryDescription:
-        "Set this to the Firebot laptop's LAN IP/hostname when OBS runs on a separate machine, so the generated credits URL is reachable from OBS.",
-    },
-    theme: {
+  },
+);
+// The static /view route renders the live store on each request (so Clear/Register show without
+// a Generate). Per-generation URLs stay immutable for OBS.
+creditsServer.setPreviewRenderer(() => renderCreditsHtml(creditStore, creditsServer));
+
+/** Push the user's current parameter values into the server (on load and on every settings save). */
+function applyParameters(parameters: Partial<Params>): void {
+  creditsServer.setHost(parameters.webServerHost ?? "");
+  creditsServer.setTheme(parameters.theme ?? "");
+  creditsServer.setCustomCss(parameters.customCss ?? "");
+  creditsServer.setFilmTitle({ studio: parameters.showTitle, tagline: parameters.titleTagline });
+  creditsServer.setTiming({
+    scrollPxPerSecond: parameters.scrollPxPerSecond,
+    slideSeconds: parameters.slideSeconds,
+  });
+}
+
+const plugin: Plugin<Params> = {
+  manifest: {
+    name: "Stream-End Gratitude, Farewells & Credits",
+    description:
+      "Rolling end-credits served over Firebot's web server, plus a Discord gratitude summary.",
+    author: "goproslowyo",
+    version: "0.5.0",
+    repo: "https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits",
+    // The plugin API this file is written against first shipped in Firebot 5.67.
+    minimumFirebotVersion: { major: 5, minor: 67 },
+    tags: ["credits", "end credits", "stream end", "outro", "gratitude", "discord", "obs"],
+    icon: { type: "font-awesome", name: "fa-scroll" },
+  },
+
+  // Ordered for a first-time user: the things people actually change come first, the two
+  // "leave it alone" settings last. Names are unchanged, so saved settings carry over.
+  parametersSchema: [
+    {
+      name: "theme",
       type: "enum",
       title: "Theme",
       options: [...THEME_OPTION_NAMES],
       default: "Classic Film",
-      description: "Visual theme for the credits view.",
-      secondaryDescription:
-        "Pick a built-in look. '🎲 Random / Shuffle' rolls a different theme each time you generate credits. Your Custom CSS below is layered on top of the chosen theme and always wins. Applies on the next credits view load.",
-    },
-    customCss: {
-      type: "string",
-      useTextArea: true,
-      title: "Custom CSS",
-      default: "",
       description:
-        "Optional CSS appended on top of the selected theme (served on the theme.css route).",
-      secondaryDescription:
-        "Override the --credits-* variables or any view selector to restyle without rebuilding. Layered after the theme, so it always wins. Takes effect on the next credits view load.",
+        "The look of your credits. Pick '🎲 Random / Shuffle' for a different look every time.",
+      tip: `See every theme with pictures at ${THEMES_URL} — your choice is used the next time the credits roll.`,
     },
-    showTitle: {
+    {
+      name: "showTitle",
       type: "string",
       title: "Credits Title",
       default: "",
-      description: "Name shown on the credits intro card (your show/channel 'studio' name).",
-      secondaryDescription:
-        "Drawn as a film-style title card — no image needed. Leave blank for a default.",
+      description: "The big title on the opening card — usually your channel or show name.",
+      tip: 'Leave blank to show "Tonight\'s Stream".',
     },
-    titleTagline: {
+    {
+      name: "titleTagline",
       type: "string",
       title: "Credits Tagline",
       default: "",
-      description:
-        'Tagline under the title on the intro card, e.g. "Filmed before a live audience".',
-      secondaryDescription: "Leave blank for a default.",
+      description: "The small line under the title.",
+      tip: 'Leave blank to show "Filmed before a live audience".',
     },
-    scrollPxPerSecond: {
+    {
+      name: "scrollPxPerSecond",
       type: "number",
-      title: "Scroll Speed (pixels/sec)",
+      title: "Scroll Speed",
       default: 60,
       validation: { min: 10, max: 1000 },
-      description: "How fast the scroll-mode credits crawl, in pixels per second.",
-      secondaryDescription:
-        "Lower = slower, more readable; higher = faster. Multiples of your display refresh (60, 120) give the smoothest crawl. Applies on the next Generate.",
+      description: "How fast the credits move up the screen. 60 is a comfortable reading speed.",
+      tip: "Lower is slower, higher is faster (10 to 1000). 60 and 120 look the smoothest.",
     },
-    slideSeconds: {
+    {
+      name: "slideSeconds",
       type: "number",
-      title: "Slideshow Time Per Slide (seconds)",
+      title: "Seconds Per Slide",
       default: 5,
       validation: { min: 1, max: 120 },
-      description: "How long each slide shows in slideshow mode, in seconds.",
-      secondaryDescription: "Applies on the next Generate.",
+      description:
+        "Only for slideshow style (chosen on the Generate Credits effect): how long each slide stays up.",
+      tip: "1 to 120 seconds. Ignored when the credits scroll.",
+      showBottomHr: true,
     },
-  }),
+    {
+      name: "webServerHost",
+      type: "string",
+      title: "Web Server Host (advanced — leave blank)",
+      default: "",
+      // The address is looked up when Firebot reads the plugin, so this text is always current.
+      description: DETECTED_LAN_IP
+        ? `Leave this blank: the plugin finds this computer's network address by itself (right now: **${DETECTED_LAN_IP}**).`
+        : "Leave this blank: the plugin finds this computer's network address by itself.",
+      tip: "Only fill this in if OBS is on a different computer and can't load the credits. Type the address or name of the computer running Firebot, for example 192.168.1.50.",
+    },
+    {
+      name: "customCss",
+      type: "string",
+      useTextArea: true,
+      title: "Custom CSS (advanced — optional)",
+      default: "",
+      description: "For tinkerers: extra styling layered on top of the theme. Safe to leave empty.",
+      tip: "Override the --credits-* variables or any selector; your CSS always wins over the theme. Used the next time the credits load.",
+    },
+  ],
 
-  run: (runRequest) => {
-    const { logger, httpServer, effectManager, eventManager, replaceVariableManager } =
-      runRequest.modules;
-    const {
-      enabled,
-      webServerHost,
-      theme,
-      customCss,
-      showTitle,
-      titleTagline,
-      scrollPxPerSecond,
-      slideSeconds,
-    } = runRequest.parameters;
-    logger.info(`[stream-end-credits] v${MANIFEST.version} loaded (enabled=${enabled})`);
+  // Firebot registers all of these when the plugin loads and unregisters them when it unloads.
+  registers: {
+    effects: buildEffects(creditStore, creditsServer),
+    eventSources: [CREDITS_EVENT_SOURCE],
+    variables: [buildGratitudeSummaryVariable(creditStore)],
+    httpRoutes: creditsServer.routeDefinition(),
+  },
 
-    if (!enabled) {
-      return;
-    }
-
+  onLoad: (context) => {
     // Fresh session: start with an empty credit store. (Mid-session stream-start clearing is wired
     // by attaching the Clear credits effect to the Stream Online event.)
     creditStore.clear();
-
-    registerCreditsEndedEvent(eventManager);
-
-    const server = new CreditsServer(httpServer, logger, {
-      host: webServerHost || "localhost",
-      onCreditsEnded: (generationId) => emitCreditsEnded(eventManager, { generationId }),
-    });
-    creditsServer = server;
-    server.setTheme(theme ?? "");
-    server.setCustomCss(customCss ?? "");
-    server.setFilmTitle({ studio: showTitle, tagline: titleTagline });
-    server.setTiming({ scrollPxPerSecond, slideSeconds });
-    // The static /view route renders the live store on each request (so Clear/Register show without
-    // a Generate). Per-generation URLs stay immutable for OBS.
-    server.setPreviewRenderer(() => renderCreditsHtml(creditStore, server));
-    server.start();
-
-    registerEffects(effectManager, creditStore, creditsServer);
-    replaceVariableManager.registerReplaceVariable(buildGratitudeSummaryVariable(creditStore));
+    applyParameters(context.parameters);
+    firebot.logger.info(
+      `${LOG_PREFIX} v${plugin.manifest.version} loaded — live credits preview at ${creditsServer.staticViewUrl()}`,
+    );
   },
 
-  parametersUpdated: (parameters) => {
-    creditsServer?.setTheme(parameters.theme ?? "");
-    creditsServer?.setCustomCss(parameters.customCss ?? "");
-    creditsServer?.setFilmTitle({ studio: parameters.showTitle, tagline: parameters.titleTagline });
-    creditsServer?.setTiming({
-      scrollPxPerSecond: parameters.scrollPxPerSecond,
-      slideSeconds: parameters.slideSeconds,
-    });
-  },
-
-  stop: () => {
-    creditsServer?.stop();
-    creditsServer = undefined;
+  onParameterUpdate: (context) => {
+    applyParameters(context.parameters);
   },
 };
 
-export default script;
+export default plugin;

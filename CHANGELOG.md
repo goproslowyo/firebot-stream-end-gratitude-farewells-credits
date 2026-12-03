@@ -6,6 +6,44 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- **Web Server Host is now automatic.** Leave it blank (the new default) and the plugin finds this
+  computer's network address by itself every time credits are generated — it prefers your real
+  Ethernet/Wi-Fi adapter over VPNs and virtual-machine adapters, and a router handing out a new
+  address no longer breaks the OBS link. The settings window shows the address it found. (Upgrading
+  from 0.4.0 keeps the value you had saved; clear the field to switch to automatic.)
+
+### Changed
+
+- **Now a Firebot plugin — requires Firebot 5.67 or newer.** Firebot 5.67 replaced Startup Scripts
+  with Plugins and refuses the old script format (`Only plugins are allowed` in the log, nothing under
+  Installed Plugins, no effects or credits page). The script is rewritten against the new plugin API,
+  so it loads, shows up under **Settings ▸ Plugins & Scripts**, and its settings are editable again
+  via **Configure**. Effect ids, the Credits Ended event, `$gratitudeSummary`, and saved settings are
+  unchanged, so existing effect lists and the imported Setup keep working.
+- **Credits URLs moved** from `/integrations/stream-end-credits/…` to `/plugins/stream-end-credits/…`
+  (Firebot serves plugin routes there). The URL the Generate Credits effect outputs updates
+  automatically; only a hand-saved preview link needs changing.
+- The **Web Server Host** setting now applies as soon as you save it (it used to need a restart).
+- **Simpler settings.** The everyday ones (Theme, Credits Title, Tagline, Scroll Speed) come first,
+  the two advanced ones last, all described in plain language.
+- **Simpler setup import.** Three questions instead of four. The Discord thank-you and the on-screen
+  farewell now arrive switched off as optional extras, so the sequence works straight after import.
+- **Install guide rewritten** for a first-time, one-computer setup in five steps, with OBS on a
+  second computer as its own short section. README and the setup's own notes rewritten to match.
+
+### Removed
+
+- The **Enabled** setting. Use Firebot's own per-plugin on/off switch instead.
+
+### Fixed
+
+- A blank **Scroll Speed** / **Slideshow Time Per Slide** now falls back to the default (60 px/s,
+  5 s) instead of the slowest allowed value.
+
 ## [0.4.0] - 2026-07-08
 
 ### Changed
@@ -80,7 +118,8 @@ First public release.
 - End-user **install guide** (`docs/INSTALL.md`) and GitHub Actions for **CI** and **tagged
   releases** (which attach the bundled `.js` and the `.firebotsetup`).
 
-[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.1.0...v0.2.0

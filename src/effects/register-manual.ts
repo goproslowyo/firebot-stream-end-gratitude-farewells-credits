@@ -1,4 +1,4 @@
-import type { Firebot } from "@crowbartools/firebot-custom-scripts-types";
+import type { EffectType } from "@crowbartools/firebot-types";
 import { toAmount, toUsername } from "../credits/coerce";
 import type { CreditStore } from "../credits/store";
 
@@ -15,14 +15,13 @@ interface RegisterManualModel {
  * optional amount. The credit type may be a built-in or a user-defined **custom credit type** (any
  * label), which then renders as its own titled block.
  */
-export function buildRegisterManualEffect(
-  store: CreditStore,
-): Firebot.EffectType<RegisterManualModel> {
+export function buildRegisterManualEffect(store: CreditStore): EffectType<RegisterManualModel> {
   return {
     definition: {
       id: REGISTER_MANUAL_EFFECT_ID,
       name: "Stream Credits: Register Event (Manual)",
-      description: "Add a credit with an explicit credit type, username, and optional amount.",
+      description:
+        "Add someone to the credits by hand: pick the type, their name, and an optional amount.",
       icon: "fad fa-user-edit",
       categories: ["scripting"],
     },

@@ -1,8 +1,8 @@
 # Credits Themes
 
 The stream-end credits view ships with **38 built-in themes** plus a **🎲 Random / Shuffle**
-option. Pick one from the **Theme** dropdown in the script's startup settings (Firebot ▸ Settings ▸
-Scripts ▸ Startup Scripts) — no rebuilding. **Classic Film** is the default; **🎲 Random / Shuffle**
+option. Pick one from the **Theme** dropdown in the plugin's settings (Firebot ▸ Settings ▸
+Plugins & Scripts ▸ Configure) — no rebuilding. **Classic Film** is the default; **🎲 Random / Shuffle**
 rolls a different theme every time you generate credits. Your **Custom CSS** is layered on top of
 the chosen theme and always wins, so you can tweak any look without editing code.
 
@@ -11,7 +11,7 @@ browser source at 60fps. Each entry below shows its **intro** (left) and **outro
 skim the index, then jump to any theme for the pair. Row and finale treatments vary per theme too.
 
 > Tip: for the smoothest crawl, set the OBS browser source to **60 FPS** with hardware
-> acceleration on. See [`docs/INSTALL.md`](docs/INSTALL.md) for the full theming + speed options.
+> acceleration on. New here? The setup guide is [`docs/INSTALL.md`](docs/INSTALL.md).
 
 ## Index
 

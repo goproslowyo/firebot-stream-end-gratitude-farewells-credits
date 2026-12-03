@@ -1,5 +1,5 @@
 import type { Credit } from "../credits/types";
-import { CREDITS_ROUTE_PREFIX, THEME_CSS_ROUTE } from "../server/server";
+import { CREDITS_ROUTE_PREFIX, PLUGIN_ROUTE_BASE, THEME_CSS_ROUTE } from "../server/server";
 import type { CreditsBlock, CreditsModel } from "./model";
 
 /** The two credits view display modes. */
@@ -46,6 +46,11 @@ const SLIDE_SECONDS_MIN = 1;
 const SLIDE_SECONDS_MAX = 120;
 
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  // Unset must mean "use the default": Number(null) and Number("") are both 0, which would
+  // otherwise clamp a blank setting to the minimum instead of falling back.
+  if (value === null || value === undefined || value === "") {
+    return fallback;
+  }
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) {
     return fallback;
@@ -75,7 +80,7 @@ export function normalizeTiming(timing: Timing = {}): {
 }
 
 /** Absolute path so the link resolves from any generation URL. */
-const THEME_CSS_HREF = `/integrations/${CREDITS_ROUTE_PREFIX}/${THEME_CSS_ROUTE}`;
+const THEME_CSS_HREF = `/${PLUGIN_ROUTE_BASE}/${CREDITS_ROUTE_PREFIX}/${THEME_CSS_ROUTE}`;
 
 // Default copy for the flourish cards — decorative homage, all drawn in code (no image files).
 // The intro studio/tagline are overridable via script params; the rest are fixed flavor.

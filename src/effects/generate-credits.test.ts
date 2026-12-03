@@ -1,4 +1,3 @@
-import type { ScriptModules } from "@crowbartools/firebot-custom-scripts-types";
 import { CreditStore } from "../credits/store";
 import { CreditsServer, GENERATION_ID_PARAM, GENERATION_VIEW_ROUTE_FILE } from "../server/server";
 import { buildGenerateCreditsEffect } from "./generate-credits";
@@ -33,28 +32,16 @@ function makeRes(): FakeRes {
 }
 
 function makeServer(idFactory: () => string) {
-  const routes: Array<{ route: string; cb: RouteCb }> = [];
-  const httpServer = {
-    registerCustomRoute(_p: string, route: string, _m: string, cb: RouteCb) {
-      routes.push({ route, cb });
-      return true;
-    },
-    unregisterCustomRoute: () => true,
-  } as unknown as ScriptModules["httpServer"];
-  const logger = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
-  const server = new CreditsServer(httpServer, logger as unknown as ScriptModules["logger"], {
-    host: "10.0.0.5",
-    idFactory,
-  });
-  server.start();
-  const gen = routes.find(
-    (r) => r.route === `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`,
-  );
+  const server = new CreditsServer({ info: jest.fn() }, { host: "10.0.0.5", idFactory });
+  const gen = server
+    .routeDefinition()
+    .routes.find((r) => r.path === `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`);
+  const handler = gen?.handler as unknown as RouteCb | undefined;
   return {
     server,
     async serve(id: string): Promise<FakeRes> {
       const res = makeRes();
-      await gen?.cb({ params: { [GENERATION_ID_PARAM]: id } }, res);
+      await handler?.({ params: { [GENERATION_ID_PARAM]: id } }, res);
       return res;
     },
   };

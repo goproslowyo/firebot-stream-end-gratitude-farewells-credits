@@ -6,12 +6,12 @@
  *
  * It renders the REAL credits pipeline (buildCreditsModel + renderCreditsView) with
  * sample data, and serves each theme variant's CSS layered after BASE_THEME_CSS on the
- * same path Firebot would (`/integrations/stream-end-credits/theme.css`) — the exact
+ * same path Firebot would (`/plugins/stream-end-credits/theme.css`) — the exact
  * cascade contract stage 2 formalizes. The view's fetch("complete") ping resolves to
  * /complete here and is answered with 204 (and logged, as a free timing sanity check).
  */
 import { createServer } from "node:http";
-import { CREDITS_ROUTE_PREFIX, THEME_CSS_ROUTE } from "../src/server/server";
+import { CREDITS_ROUTE_PREFIX, PLUGIN_ROUTE_BASE, THEME_CSS_ROUTE } from "../src/server/server";
 import { buildCreditsModel } from "../src/view/model";
 import { type DisplayMode, renderCreditsView } from "../src/view/render";
 import { BASE_THEME_CSS } from "../src/view/theme";
@@ -25,7 +25,7 @@ const HOST = "127.0.0.1";
 const PORT = Number(process.env.PREVIEW_PORT) || 7473;
 
 /** The exact stylesheet href renderCreditsView hardcodes (rebuilt from the same constants). */
-const THEME_CSS_HREF = `/integrations/${CREDITS_ROUTE_PREFIX}/${THEME_CSS_ROUTE}`;
+const THEME_CSS_HREF = `/${PLUGIN_ROUTE_BASE}/${CREDITS_ROUTE_PREFIX}/${THEME_CSS_ROUTE}`;
 
 function findVariant(key: string | null) {
   return VARIANTS.find((v) => v.key === key) ?? VARIANTS[0];

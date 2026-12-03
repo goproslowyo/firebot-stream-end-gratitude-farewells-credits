@@ -1,7 +1,9 @@
+import firebot from "@crowbartools/firebot-types";
 import { CLEAR_CREDITS_EFFECT_ID } from "./effects/clear-credits";
+import { GENERATE_CREDITS_EFFECT_ID } from "./effects/generate-credits";
 import { REGISTER_EVENT_EFFECT_ID } from "./effects/register-event";
 import { REGISTER_MANUAL_EFFECT_ID } from "./effects/register-manual";
-import script from "./main";
+import plugin from "./main";
 import {
   CREDITS_ROUTE_PREFIX,
   GENERATION_ID_PARAM,
@@ -9,6 +11,24 @@ import {
   THEME_CSS_ROUTE,
 } from "./server/server";
 import { RANDOM_THEME_NAME, THEME_OPTION_NAMES, THEME_PRESETS } from "./view/themes";
+
+// The real package is a types-only shim that throws on load: inside Firebot the host injects the
+// plugin API in its place. Stand in for the slice of that API the plugin touches.
+jest.mock("@crowbartools/firebot-types", () => ({
+  __esModule: true,
+  default: {
+    logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+    events: { trigger: jest.fn(() => Promise.resolve()) },
+  },
+}));
+
+// Pin LAN detection so the suite gives the same answers on any machine or CI runner.
+jest.mock("./server/lan-ip", () => ({ detectLanIp: () => "192.168.7.7" }));
+
+const mockedFirebot = firebot as unknown as {
+  logger: { info: jest.Mock; error: jest.Mock };
+  events: { trigger: jest.Mock };
+};
 
 // Minimal shape of an effect we fire in tests.
 type FakeEffect = { definition: { id: string }; onTriggerEvent: (event: unknown) => unknown };
@@ -38,169 +58,175 @@ function makeRes(): FakeRes {
   };
 }
 
-type Captured = {
+type RouteDefinition = {
   prefix: string;
-  route: string;
-  method: string;
-  callback?: (req: unknown, res: FakeRes) => unknown;
+  routes: Array<{
+    path: string;
+    method: string;
+    handler: (req: unknown, res: FakeRes) => unknown;
+  }>;
 };
 
-function makeRunRequest(enabled: boolean, customCss = "", theme = "Classic Film") {
-  const registered: Captured[] = [];
-  const effectIds: string[] = [];
-  const effects: FakeEffect[] = [];
-  const httpServer = {
-    registerCustomRoute(
-      prefix: string,
-      route: string,
-      method: string,
-      callback: Captured["callback"],
-    ) {
-      registered.push({ prefix, route, method, callback });
-      return true;
-    },
-    unregisterCustomRoute() {
-      return true;
-    },
-  };
-  const effectManager = {
-    registerEffect(effect: FakeEffect) {
-      effectIds.push(effect.definition.id);
-      effects.push(effect);
-    },
-  };
-  const eventSourceIds: string[] = [];
-  const triggered: Array<{ sourceId: string; eventId: string; meta: unknown }> = [];
-  const eventManager = {
-    registerEventSource(source: { id: string }) {
-      eventSourceIds.push(source.id);
-    },
-    triggerEvent(sourceId: string, eventId: string, meta: unknown) {
-      triggered.push({ sourceId, eventId, meta });
-    },
-  };
-  const variableHandles: string[] = [];
-  const replaceVariableManager = {
-    registerReplaceVariable(variable: { definition: { handle: string } }) {
-      variableHandles.push(variable.definition.handle);
-    },
-  };
-  const logger = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
-  const runRequest = {
-    parameters: { enabled, webServerHost: "localhost", theme, customCss },
-    modules: { httpServer, effectManager, eventManager, replaceVariableManager, logger },
-  } as unknown as Parameters<typeof script.run>[0];
+type LoadContext = Parameters<NonNullable<typeof plugin.onLoad>>[0];
 
-  const routeMeta = () =>
-    registered.map(({ prefix, route, method }) => ({ prefix, route, method }));
-  const getEffect = (id: string): FakeEffect => {
-    const effect = effects.find((e) => e.definition.id === id);
-    if (!effect) {
-      throw new Error(`effect not registered: ${id}`);
-    }
-    return effect;
-  };
-  const serveStaticView = async (): Promise<{ body: string; headers: Record<string, string> }> => {
-    const res = makeRes();
-    await registered.find((entry) => entry.route === STATIC_VIEW_ROUTE)?.callback?.({}, res);
-    return { body: res.body ?? "", headers: res.headers };
-  };
-  const serveThemeCss = async (): Promise<string> => {
-    const res = makeRes();
-    await registered.find((entry) => entry.route === THEME_CSS_ROUTE)?.callback?.({}, res);
-    return res.body ?? "";
-  };
-  const completeGeneration = async (generationId: string): Promise<void> => {
-    const res = makeRes();
-    await registered
-      .find((entry) => entry.route.endsWith("/complete"))
-      ?.callback?.({ params: { [GENERATION_ID_PARAM]: generationId } }, res);
-  };
-  return {
-    routeMeta,
-    effectIds,
-    eventSourceIds,
-    triggered,
-    variableHandles,
-    runRequest,
-    getEffect,
-    serveStaticView,
-    serveThemeCss,
-    completeGeneration,
-  };
+/** What Firebot hands `onLoad`: the schema defaults overlaid with the user's saved values. */
+function context(overrides: Record<string, unknown> = {}): LoadContext {
+  const defaults: Record<string, unknown> = {};
+  for (const param of plugin.parametersSchema ?? []) {
+    defaults[param.name] = param.default;
+  }
+  return { parameters: { ...defaults, ...overrides } } as LoadContext;
 }
 
-describe("script manifest", () => {
-  it("reports name, version, and Firebot major version", async () => {
-    const manifest = await script.getScriptManifest();
-    expect(manifest.name).toBe("Stream-End Gratitude, Farewells & Credits");
-    expect(manifest.version).toBe("0.4.0");
-    expect(manifest.firebotVersion).toBe("5");
+function load(overrides: Record<string, unknown> = {}): void {
+  plugin.onLoad?.(context(overrides));
+}
+
+function param(name: string) {
+  const match = plugin.parametersSchema?.find((entry) => entry.name === name);
+  if (!match) {
+    throw new Error(`parameter not in schema: ${name}`);
+  }
+  return match;
+}
+
+const effects = (): FakeEffect[] => (plugin.registers?.effects ?? []) as unknown as FakeEffect[];
+const routes = (): RouteDefinition => plugin.registers?.httpRoutes as unknown as RouteDefinition;
+
+function getEffect(id: string): FakeEffect {
+  const effect = effects().find((e) => e.definition.id === id);
+  if (!effect) {
+    throw new Error(`effect not registered: ${id}`);
+  }
+  return effect;
+}
+
+async function serve(path: string, req: unknown = {}): Promise<FakeRes> {
+  const res = makeRes();
+  await routes()
+    .routes.find((entry) => entry.path === path)
+    ?.handler(req, res);
+  return res;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+describe("plugin manifest", () => {
+  it("reports name and version", () => {
+    expect(plugin.manifest.name).toBe("Stream-End Gratitude, Farewells & Credits");
+    expect(plugin.manifest.version).toBe("0.5.0");
   });
 
-  it("defaults to enabled", () => {
-    expect(script.getDefaultParameters().enabled.default).toBe(true);
+  it("requires Firebot 5.67, the first release with the plugin API", () => {
+    expect(plugin.manifest.minimumFirebotVersion).toEqual({ major: 5, minor: 67 });
   });
 
-  it("defaults the web server host to localhost", () => {
-    expect(script.getDefaultParameters().webServerHost.default).toBe("localhost");
+  it("is a Firebot plugin, not a legacy startup script", () => {
+    // Firebot 5.67 tells the two apart by a `manifest` property; a legacy-shaped export
+    // (getScriptManifest/run) is refused by the plugin loader with "Only plugins are allowed."
+    const exported = plugin as unknown as Record<string, unknown>;
+    expect(exported.manifest).toBeDefined();
+    expect(exported.getScriptManifest).toBeUndefined();
+    expect(exported.run).toBeUndefined();
+  });
+});
+
+describe("plugin parameters", () => {
+  it("names every parameter (Firebot's plugin settings are an array keyed by name)", () => {
+    // Everyday settings first; the two "leave it alone" ones last.
+    expect(plugin.parametersSchema?.map((entry) => entry.name)).toEqual([
+      "theme",
+      "showTitle",
+      "titleTagline",
+      "scrollPxPerSecond",
+      "slideSeconds",
+      "webServerHost",
+      "customCss",
+    ]);
+  });
+
+  it("leaves the web server host blank (automatic) and shows the address it would use", () => {
+    const host = param("webServerHost");
+    expect(host.default).toBe("");
+    expect(host.description).toContain("192.168.7.7");
   });
 
   it("defaults custom css to empty", () => {
-    expect(script.getDefaultParameters().customCss.default).toBe("");
+    expect(param("customCss").default).toBe("");
   });
 
   it("offers a Theme enum defaulting to Classic Film, with Random among the options", () => {
-    const theme = script.getDefaultParameters().theme;
+    const theme = param("theme");
     expect(theme.type).toBe("enum");
-    if (theme.type !== "enum") {
-      throw new Error("theme param should be an enum");
-    }
     expect(theme.default).toBe("Classic Film");
-    expect(theme.options).toEqual([...THEME_OPTION_NAMES]);
-    expect(theme.options).toContain(RANDOM_THEME_NAME);
+    expect((theme as { options?: unknown[] }).options).toEqual([...THEME_OPTION_NAMES]);
+    expect((theme as { options?: unknown[] }).options).toContain(RANDOM_THEME_NAME);
   });
 
   it("defaults the credits title and tagline to empty", () => {
-    expect(script.getDefaultParameters().showTitle.default).toBe("");
-    expect(script.getDefaultParameters().titleTagline.default).toBe("");
+    expect(param("showTitle").default).toBe("");
+    expect(param("titleTagline").default).toBe("");
   });
 
   it("defaults the animation timing to the film-look constants", () => {
     // 60 px/s = 1px per frame at 60Hz: perfectly even steps for the pixel-snapped crawl.
-    expect(script.getDefaultParameters().scrollPxPerSecond.default).toBe(60);
-    expect(script.getDefaultParameters().slideSeconds.default).toBe(5);
+    expect(param("scrollPxPerSecond").default).toBe(60);
+    expect(param("slideSeconds").default).toBe(5);
   });
 });
 
-describe("script.run", () => {
-  it("registers the credits view route when enabled", () => {
-    const { routeMeta, runRequest } = makeRunRequest(true);
+describe("plugin registrations", () => {
+  it("declares all four credits effects", () => {
+    expect(effects().map((e) => e.definition.id)).toEqual([
+      REGISTER_EVENT_EFFECT_ID,
+      REGISTER_MANUAL_EFFECT_ID,
+      GENERATE_CREDITS_EFFECT_ID,
+      CLEAR_CREDITS_EFFECT_ID,
+    ]);
+  });
 
-    script.run(runRequest);
+  it("declares the Credits Ended event source", () => {
+    const ids = (plugin.registers?.eventSources ?? []).map(
+      (source) => (source as { id: string }).id,
+    );
+    expect(ids).toContain("stream-end-credits");
+  });
 
-    expect(routeMeta()).toContainEqual({
-      prefix: CREDITS_ROUTE_PREFIX,
-      route: STATIC_VIEW_ROUTE,
+  it("declares the gratitude summary replace variable", () => {
+    const handles = (plugin.registers?.variables ?? []).map(
+      (variable) => (variable as { definition: { handle: string } }).definition.handle,
+    );
+    expect(handles).toContain("gratitudeSummary");
+  });
+
+  it("declares the credits view routes under the plugin's prefix", () => {
+    expect(routes().prefix).toBe(CREDITS_ROUTE_PREFIX);
+    expect(routes().routes.map(({ path, method }) => ({ path, method }))).toContainEqual({
+      path: STATIC_VIEW_ROUTE,
       method: "GET",
     });
   });
+});
 
-  it("registers the Register event effect when enabled", () => {
-    const { effectIds, runRequest } = makeRunRequest(true);
+describe("plugin.onLoad", () => {
+  it("logs the version and the live preview URL on the configured host", () => {
+    load({ webServerHost: "192.168.1.50" });
 
-    script.run(runRequest);
-
-    expect(effectIds).toContain(REGISTER_EVENT_EFFECT_ID);
+    expect(mockedFirebot.logger.info).toHaveBeenCalledWith(
+      expect.stringContaining(
+        `v0.5.0 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
+      ),
+    );
   });
 
   it("applies the Custom CSS parameter to the served theme stylesheet", async () => {
     const custom = ".credit { color: rebeccapurple; }";
-    const { runRequest, serveThemeCss } = makeRunRequest(true, custom);
 
-    script.run(runRequest);
+    load({ customCss: custom });
 
-    expect(await serveThemeCss()).toContain(custom);
+    expect((await serve(THEME_CSS_ROUTE)).body).toContain(custom);
   });
 
   it("serves the selected theme preset on the theme.css route", async () => {
@@ -208,78 +234,139 @@ describe("script.run", () => {
     if (!preset) {
       throw new Error("expected a styled preset");
     }
-    const { runRequest, serveThemeCss } = makeRunRequest(true, "", preset.name);
 
-    script.run(runRequest);
+    load({ theme: preset.name });
 
-    expect(await serveThemeCss()).toContain("/* --- Theme preset --- */");
+    expect((await serve(THEME_CSS_ROUTE)).body).toContain("/* --- Theme preset --- */");
   });
 
   it("serves a styled theme when Random is selected", async () => {
-    const { runRequest, serveThemeCss } = makeRunRequest(true, "", RANDOM_THEME_NAME);
+    load({ theme: RANDOM_THEME_NAME });
 
-    script.run(runRequest);
-
-    expect(await serveThemeCss()).toContain("/* --- Theme preset --- */");
+    expect((await serve(THEME_CSS_ROUTE)).body).toContain("/* --- Theme preset --- */");
   });
 
-  it("registers the Credits Ended event source when enabled", () => {
-    const { eventSourceIds, runRequest } = makeRunRequest(true);
-
-    script.run(runRequest);
-
-    expect(eventSourceIds).toContain("stream-end-credits");
-  });
-
-  it("fires Credits Ended when a generation completion is signalled", async () => {
-    const { triggered, runRequest, completeGeneration } = makeRunRequest(true);
-
-    script.run(runRequest);
-    await completeGeneration("gen-9");
-
-    expect(triggered).toContainEqual({
-      sourceId: "stream-end-credits",
-      eventId: "credits-ended",
-      meta: { generationId: "gen-9" },
+  it("starts each load with an empty credit store", async () => {
+    load();
+    await getEffect(REGISTER_MANUAL_EFFECT_ID).onTriggerEvent({
+      effect: { creditType: "follow", username: "alice" },
     });
+    expect((await serve(STATIC_VIEW_ROUTE)).body).toContain("alice");
+
+    load();
+
+    expect((await serve(STATIC_VIEW_ROUTE)).body).not.toContain("alice");
   });
 
-  it("registers the gratitude summary replace variable when enabled", () => {
-    const { variableHandles, runRequest } = makeRunRequest(true);
+  it("tolerates null timing values carried over from a migrated startup-script config", async () => {
+    // Firebot's startup-script → plugin migration copies unset numbers across as null.
+    load({ scrollPxPerSecond: null, slideSeconds: null, webServerHost: null });
 
-    script.run(runRequest);
+    const result = (await getEffect(GENERATE_CREDITS_EFFECT_ID).onTriggerEvent({ effect: {} })) as {
+      outputs: { creditsUrl: string };
+    };
+    const id = result.outputs.creditsUrl.split("/").slice(-2)[0];
+    const view = await serve(`:${GENERATION_ID_PARAM}/view`, {
+      params: { [GENERATION_ID_PARAM]: id },
+    });
 
-    expect(variableHandles).toContain("gratitudeSummary");
+    // A blank host auto-detects the LAN address.
+    expect(result.outputs.creditsUrl).toContain("http://192.168.7.7:7472/plugins/");
+    expect(view.body).toContain('data-scroll-speed="60"');
+    expect(view.body).toContain('data-slide-seconds="5"');
+  });
+});
+
+describe("plugin.onParameterUpdate", () => {
+  it("applies changed settings without a reload", async () => {
+    load({ customCss: ".old {}", webServerHost: "localhost" });
+
+    plugin.onParameterUpdate?.(context({ customCss: ".new {}", webServerHost: "10.0.0.5" }));
+
+    const css = (await serve(THEME_CSS_ROUTE)).body;
+    expect(css).toContain(".new {}");
+    expect(css).not.toContain(".old {}");
+    const result = (await getEffect(GENERATE_CREDITS_EFFECT_ID).onTriggerEvent({ effect: {} })) as {
+      outputs: { creditsUrl: string };
+    };
+    expect(result.outputs.creditsUrl).toContain("http://10.0.0.5:7472/");
+  });
+});
+
+describe("credits view routes", () => {
+  it("fires Credits Ended through Firebot when a generation completion is signalled", async () => {
+    load();
+
+    await serve(`:${GENERATION_ID_PARAM}/complete`, {
+      params: { [GENERATION_ID_PARAM]: "gen-9" },
+    });
+
+    expect(mockedFirebot.events.trigger).toHaveBeenCalledWith(
+      "stream-end-credits",
+      "credits-ended",
+      { generationId: "gen-9" },
+    );
   });
 
   it("reflects the live store at /view — Register shows up, Clear empties it (no Generate needed)", async () => {
-    const h = makeRunRequest(true);
-    script.run(h.runRequest);
+    load();
 
-    await h.getEffect(REGISTER_MANUAL_EFFECT_ID).onTriggerEvent({
+    await getEffect(REGISTER_MANUAL_EFFECT_ID).onTriggerEvent({
       effect: { creditType: "follow", username: "alice" },
     });
-    expect((await h.serveStaticView()).body).toContain("alice");
+    expect((await serve(STATIC_VIEW_ROUTE)).body).toContain("alice");
 
     // The reported bug: Clear empties the store but the /view URL still showed the credits.
-    await h.getEffect(CLEAR_CREDITS_EFFECT_ID).onTriggerEvent({ effect: {} });
-    expect((await h.serveStaticView()).body).not.toContain("alice");
+    await getEffect(CLEAR_CREDITS_EFFECT_ID).onTriggerEvent({ effect: {} });
+    expect((await serve(STATIC_VIEW_ROUTE)).body).not.toContain("alice");
   });
 
   it("sends a no-store cache header on /view so refreshes are never stale", async () => {
-    const h = makeRunRequest(true);
-    script.run(h.runRequest);
+    load();
 
-    const { headers } = await h.serveStaticView();
-    expect(headers["Cache-Control"]).toMatch(/no-store/);
+    expect((await serve(STATIC_VIEW_ROUTE)).headers["Cache-Control"]).toMatch(/no-store/);
+  });
+});
+
+describe("Firebot's inspection load", () => {
+  it("loads with no plugin API at all, exposing the manifest and settings", () => {
+    // Firebot first loads the file in isolation just to read its details, and the host API can be
+    // an empty object then. Nothing may touch `firebot` while the module is being evaluated.
+    jest.isolateModules(() => {
+      jest.doMock("@crowbartools/firebot-types", () => ({}));
+      const isolated = require("./main").default as typeof plugin;
+      expect(isolated.manifest.version).toBe(plugin.manifest.version);
+      expect(isolated.parametersSchema?.length).toBe(plugin.parametersSchema?.length);
+      expect(isolated.registers?.httpRoutes).toBeDefined();
+    });
+  });
+});
+
+describe("Credits Ended errors", () => {
+  it("logs, rather than throws, when Firebot rejects the event", async () => {
+    mockedFirebot.events.trigger.mockImplementationOnce(() => Promise.reject(new Error("boom")));
+    load();
+
+    await serve(`:${GENERATION_ID_PARAM}/complete`, { params: { [GENERATION_ID_PARAM]: "gen-1" } });
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(mockedFirebot.logger.error).toHaveBeenCalledWith(
+      expect.stringContaining("failed to fire Credits Ended"),
+      expect.any(Error),
+    );
   });
 
-  it("does not register routes or effects when disabled", () => {
-    const { routeMeta, effectIds, runRequest } = makeRunRequest(false);
+  it("logs, rather than throws, when firing the event throws straight away", async () => {
+    mockedFirebot.events.trigger.mockImplementationOnce(() => {
+      throw new Error("sync boom");
+    });
+    load();
 
-    script.run(runRequest);
+    await expect(
+      serve(`:${GENERATION_ID_PARAM}/complete`, { params: { [GENERATION_ID_PARAM]: "gen-2" } }),
+    ).resolves.toBeDefined();
+    await new Promise((resolve) => setImmediate(resolve));
 
-    expect(routeMeta()).toHaveLength(0);
-    expect(effectIds).toHaveLength(0);
+    expect(mockedFirebot.logger.error).toHaveBeenCalled();
   });
 });

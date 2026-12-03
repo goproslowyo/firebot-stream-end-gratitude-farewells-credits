@@ -1,13 +1,21 @@
-import type { ScriptModules } from "@crowbartools/firebot-custom-scripts-types";
+import type { CustomHttpRoute, PluginHttpRouteDefinition } from "@crowbartools/firebot-types";
 import type { FilmTitle, Timing } from "../view/render";
 import { renderStaticCreditsView } from "../view/static-view";
 import { buildThemeCss } from "../view/theme";
 import { type ThemePreset, isRandomTheme, pickRandomTheme, resolveTheme } from "../view/themes";
+import { detectLanIp } from "./lan-ip";
 
 /** Firebot's embedded web server listens here; OBS reaches it across the LAN. */
 export const FIREBOT_WEB_SERVER_PORT = 7472;
 
-/** Unique-per-script URL prefix for our custom routes. */
+/**
+ * First URL segment Firebot mounts every plugin's HTTP routes under
+ * (`http://<host>:7472/plugins/<prefix>/<path>`). Before the Firebot 5.67 plugin API this script's
+ * routes lived under `integrations/` instead.
+ */
+export const PLUGIN_ROUTE_BASE = "plugins";
+
+/** Unique-per-plugin URL prefix for our custom routes. */
 export const CREDITS_ROUTE_PREFIX = "stream-end-credits";
 
 /** Route serving the static placeholder credits view. */
@@ -23,7 +31,7 @@ export const THEME_CSS_ROUTE = "theme.css";
 export const COMPLETE_ROUTE_FILE = "complete";
 
 /**
- * Route param for the generation id. **Lowercase on purpose:** Firebot lowercases custom route
+ * Route param for the generation id. **Lowercase on purpose:** Firebot lowercases plugin route
  * paths when registering them, so the param key Express provides is lowercase — we must register
  * and read it under the same lowercase key (confirmed in Firebot's route-registration logs).
  */
@@ -32,13 +40,24 @@ const GENERATION_ROUTE = `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`
 const COMPLETE_ROUTE = `:${GENERATION_ID_PARAM}/${COMPLETE_ROUTE_FILE}`;
 const DEFAULT_MAX_GENERATIONS = 20;
 
-type HttpServer = ScriptModules["httpServer"];
-type Logger = ScriptModules["logger"];
-type RouteHandler = Parameters<HttpServer["registerCustomRoute"]>[3];
+type RouteHandler = CustomHttpRoute["handler"];
+
+/** Trim a host setting; blank or the keyword `auto` both mean "auto-detect". */
+function normalizeHost(host: string | undefined | null): string {
+  const trimmed = (host ?? "").trim();
+  return trimmed.toLowerCase() === "auto" ? "" : trimmed;
+}
+
+/** The slice of Firebot's plugin logger the server uses (injectable for tests). */
+export interface CreditsLogger {
+  info(message: string): void;
+}
 
 export interface CreditsServerOptions {
-  /** Hostname/LAN IP OBS uses to reach Firebot's web server. Defaults to `localhost`. */
+  /** Hostname/LAN IP OBS uses to reach Firebot's web server. Blank (the default) auto-detects. */
   host?: string;
+  /** Finds this machine's LAN address when no host is set; injectable for tests. */
+  detectHost?: () => string | undefined;
   /** Factory for unique generation ids; injectable for tests. */
   idFactory?: () => string;
   /** Cap on retained generations (oldest evicted past this). */
@@ -48,16 +67,21 @@ export interface CreditsServerOptions {
 }
 
 /**
- * Registers the credits views on Firebot's embedded web server as custom HTTP routes, so OBS can
- * load them as URL browser sources from a separate machine.
+ * Serves the credits views from Firebot's embedded web server, so OBS can load them as URL browser
+ * sources from a separate machine. The routes are handed to Firebot declaratively via
+ * {@link CreditsServer.routeDefinition} (the plugin's `registers.httpRoutes`); Firebot registers
+ * them when the plugin loads and unregisters them when it unloads.
  *
- * - `view` — the static placeholder view.
- * - `:generationId/view` — a freshly rendered credits view per Generate, addressed by a unique id
- *   so OBS reloads clean content each roll. Express route params are honoured by
- *   `registerCustomRoute` (as in the StaticMage reference).
+ * - `view` — the live preview of the current credit store.
+ * - `:generationid/view` — a freshly rendered credits view per Generate, addressed by a unique id
+ *   so OBS reloads clean content each roll.
+ * - `theme.css` — the themeable stylesheet.
+ * - `:generationid/complete` — the completion ping that fires the Credits Ended event.
  */
 export class CreditsServer {
-  private readonly host: string;
+  /** The user's Web Server Host setting; empty means "auto-detect". */
+  private hostSetting: string;
+  private readonly detectHost: () => string | undefined;
   private readonly idFactory: () => string;
   private readonly maxGenerations: number;
   private readonly generations = new Map<string, string>();
@@ -72,18 +96,22 @@ export class CreditsServer {
   private creditsEndedHandler?: (generationId: string) => void;
 
   constructor(
-    private readonly httpServer: HttpServer,
-    private readonly logger: Logger,
+    private readonly logger: CreditsLogger,
     options: CreditsServerOptions = {},
   ) {
-    this.host = options.host ?? "localhost";
+    this.hostSetting = normalizeHost(options.host);
+    this.detectHost = options.detectHost ?? detectLanIp;
     this.idFactory = options.idFactory ?? (() => `gen${++this.seq}`);
     this.maxGenerations = options.maxGenerations ?? DEFAULT_MAX_GENERATIONS;
     this.creditsEndedHandler = options.onCreditsEnded;
   }
 
-  start(): void {
-    const staticOk = this.register(STATIC_VIEW_ROUTE, (_req, res) => {
+  /**
+   * The plugin's HTTP routes, for `registers.httpRoutes`. Firebot mounts each at
+   * `/plugins/<prefix>/<path>` and owns registration/unregistration across load, reload and unload.
+   */
+  routeDefinition(): PluginHttpRouteDefinition {
+    const staticView: RouteHandler = (_req, res) => {
       res.set("Content-Type", "text/html; charset=utf-8");
       // No-store so a browser/OBS refresh always re-fetches the *current* store (never a stale copy).
       res.set("Cache-Control", "no-store");
@@ -91,9 +119,9 @@ export class CreditsServer {
       // here immediately without a Generate. OBS should still use the per-generation URL from Generate
       // (it changes per roll to force a clean reload and carries the Credits Ended signal).
       res.send(this.previewRenderer?.() ?? renderStaticCreditsView());
-    });
+    };
 
-    const generationOk = this.register(GENERATION_ROUTE, (req, res) => {
+    const generationView: RouteHandler = (req, res) => {
       const raw = req.params?.[GENERATION_ID_PARAM];
       const id = typeof raw === "string" ? raw : undefined;
       const html = id ? this.generations.get(id) : undefined;
@@ -106,56 +134,50 @@ export class CreditsServer {
       }
       res.set("Content-Type", "text/html; charset=utf-8");
       res.send(html);
-    });
+    };
 
-    const themeOk = this.register(THEME_CSS_ROUTE, (_req, res) => {
+    const themeCss: RouteHandler = (_req, res) => {
       res.set("Content-Type", "text/css; charset=utf-8");
       // no-store so switching the Theme param applies on the next view load, and so the
       // Random option re-rolls a fresh theme each time OBS loads a credits roll.
       res.set("Cache-Control", "no-store");
       res.send(buildThemeCss(this.activeThemePreset().css, this.customCss));
-    });
+    };
 
-    const completeOk = this.register(COMPLETE_ROUTE, (req, res) => {
+    const complete: RouteHandler = (req, res) => {
       const raw = req.params?.[GENERATION_ID_PARAM];
       const id = typeof raw === "string" ? raw : undefined;
       if (id) {
         this.creditsEndedHandler?.(id);
       }
       res.status(204).send("");
-    });
+    };
 
-    if (!staticOk || !generationOk || !themeOk || !completeOk) {
-      this.logger.error("[stream-end-credits] failed to register one or more credits routes");
-      return;
-    }
-    this.logger.info(`[stream-end-credits] static credits view served at ${this.staticViewUrl()}`);
+    return {
+      prefix: CREDITS_ROUTE_PREFIX,
+      routes: [
+        { path: STATIC_VIEW_ROUTE, method: "GET", handler: staticView },
+        { path: GENERATION_ROUTE, method: "GET", handler: generationView },
+        { path: THEME_CSS_ROUTE, method: "GET", handler: themeCss },
+        { path: COMPLETE_ROUTE, method: "GET", handler: complete },
+      ],
+    };
   }
 
   /**
-   * Register a GET route, reclaiming it if a prior init already holds it. Firebot rejects duplicate
-   * registrations (returns false); on a clean first start the register succeeds with no warning, and
-   * on a re-init (reload / settings save) we unregister the stale handler then re-register so the
-   * most recent instance is authoritative and owns the live routes.
+   * Set the hostname/LAN IP OBS uses to reach Firebot's web server. Blank (or `auto`) means
+   * auto-detect this machine's LAN address.
    */
-  private register(route: string, handler: RouteHandler): boolean {
-    let ok = this.httpServer.registerCustomRoute(CREDITS_ROUTE_PREFIX, route, "GET", handler);
-    if (!ok) {
-      this.httpServer.unregisterCustomRoute(CREDITS_ROUTE_PREFIX, route, "GET");
-      ok = this.httpServer.registerCustomRoute(CREDITS_ROUTE_PREFIX, route, "GET", handler);
-    }
-    return ok;
+  setHost(host: string): void {
+    this.hostSetting = normalizeHost(host);
   }
 
-  stop(): void {
-    this.unregisterRoutes();
-  }
-
-  private unregisterRoutes(): void {
-    this.httpServer.unregisterCustomRoute(CREDITS_ROUTE_PREFIX, STATIC_VIEW_ROUTE, "GET");
-    this.httpServer.unregisterCustomRoute(CREDITS_ROUTE_PREFIX, GENERATION_ROUTE, "GET");
-    this.httpServer.unregisterCustomRoute(CREDITS_ROUTE_PREFIX, THEME_CSS_ROUTE, "GET");
-    this.httpServer.unregisterCustomRoute(CREDITS_ROUTE_PREFIX, COMPLETE_ROUTE, "GET");
+  /**
+   * The host to put in credits URLs: the explicit setting, else this machine's LAN address looked up
+   * at call time (so a changed DHCP lease is picked up on the next Generate), else `localhost`.
+   */
+  private get host(): string {
+    return this.hostSetting || this.detectHost() || "localhost";
   }
 
   /** Set the user's Custom CSS, appended to the base stylesheet on the theme route. */
@@ -228,7 +250,7 @@ export class CreditsServer {
 
   /** Path portion of the static credits URL. Host + port are supplied by Firebot/OBS. */
   get staticViewPath(): string {
-    return `integrations/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`;
+    return `${PLUGIN_ROUTE_BASE}/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`;
   }
 
   staticViewUrl(host = this.host): string {
@@ -237,7 +259,7 @@ export class CreditsServer {
 
   /** Path portion of a generation's credits URL. */
   generationPath(id: string): string {
-    return `integrations/${CREDITS_ROUTE_PREFIX}/${id}/${GENERATION_VIEW_ROUTE_FILE}`;
+    return `${PLUGIN_ROUTE_BASE}/${CREDITS_ROUTE_PREFIX}/${id}/${GENERATION_VIEW_ROUTE_FILE}`;
   }
 
   /** OBS-ready credits URL for a generation, using the configured host (LAN IP for a split host). */

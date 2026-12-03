@@ -1,6 +1,6 @@
 {
   "name": "Stream-End Gratitude, Farewells & Credits — Example Sequence",
-  "description": "Example setups for the **Stream-End Gratitude, Farewells & Credits** script.\n\nImports two preset effect lists plus a **Credits Ended** return handler:\n- **Stream End Sequence** — the live sequence: Generate credits → set the OBS browser source URL → change to the credits scene → post the Discord gratitude summary → show the farewell.\n- **Stream End Sequence (OFFLINE Test)** — the same credits reveal with **no Discord message and no farewell**, pre-loaded with sample credits, so you can test safely without going live or posting to a Discord server.\n\nThe import asks for your OBS source/scene names (defaults match the install guide). You can also pick these from the live dropdowns inside each effect after import. For the live sequence you must select your Discord channel on the Send Discord Message effect and replace the farewell HTML. See docs/INSTALL.md.",
+  "description": "Everything the **Stream-End Gratitude, Farewells & Credits** plugin needs, ready to go.\n\n**What you get**\n- **Stream Credits** events — collect follows, subs, gift subs, cheers, raids, watch streaks, mods and VIPs while you stream, start the credits when you raid out, and switch back when they finish.\n- **Stream End Sequence** — builds the credits, sends them to your OBS browser source and switches to your credits scene.\n- **Stream End Sequence (OFFLINE Test)** — the same thing with sample names, so you can try it any time without going live.\n\n**Before importing:** install the plugin, connect Firebot to OBS, and in OBS make a scene with a Browser source for the credits. The questions below ask for those names — if you used the names from the install guide, just keep the suggested answers.\n\n**Optional extras** (switched off until you want them): a thank-you post to Discord and an on-screen farewell message. Open **Stream End Sequence** to switch them on.",
   "version": 1,
   "author": "goproslowyo",
   "components": {
@@ -399,25 +399,24 @@
             {
               "id": "22b9bf82-43ec-492f-94c6-978681d58e41",
               "type": "discord:send-message",
-              "active": true,
+              "active": false,
               "channelId": null,
               "message": "$gratitudeSummary[discord]",
               "percentWeight": null,
-              "effectLabel": "Post the gratitude summary to Discord — SELECT YOUR CHANNEL after import"
+              "effectLabel": "OPTIONAL: thank-you post to Discord — switch this effect on and pick your channel"
             },
             {
               "id": "8df25c54-0ffa-4d2d-8519-be91d5194893",
               "type": "firebot:html",
-              "active": true,
+              "active": false,
               "html": "<div style=\"font-family:sans-serif;color:#fff;text-align:center;padding-top:35vh;font-size:3rem\">Thanks for watching &mdash; see you next stream! 👋</div>",
               "length": 8,
-              "overlayInstance": "%FAREWELL_OVERLAY_INSTANCE%",
               "enterAnimation": "fadeIn",
               "enterDuration": "0.5",
               "exitAnimation": "fadeOut",
               "exitDuration": "0.5",
               "percentWeight": null,
-              "effectLabel": "Farewell on its own overlay instance — replace with your own content"
+              "effectLabel": "OPTIONAL: on-screen farewell message — switch this effect on and edit the text"
             }
           ],
           "runMode": "all"
@@ -542,35 +541,27 @@
   "importQuestions": [
     {
       "id": "bc47b7d0-8dff-40b9-a90f-13d275f08ba6",
-      "question": "What is the name of your OBS browser source for the credits?",
+      "question": "In OBS, what is your credits Browser source called?",
       "answerType": "text",
       "replaceToken": "%CREDITS_BROWSER_SOURCE%",
-      "helpText": "The OBS browser source whose URL gets set to the generated credits view. You can also pick it from the dropdown in each effect after import.",
+      "helpText": "The Browser source you added for the credits. If you followed the install guide it is called: Credits",
       "defaultAnswer": "Credits"
     },
     {
       "id": "4dc2824b-e85c-4e52-ba0d-af78cd824b2c",
-      "question": "Which OBS scene shows the credits roll?",
+      "question": "In OBS, which scene shows the credits?",
       "answerType": "text",
       "replaceToken": "%ENDING_SCENE%",
-      "helpText": "Firebot switches to this scene to reveal the credits.",
+      "helpText": "The scene that has the credits Browser source in it. Firebot switches to it when the credits start. Install guide name: Ending Credits Roll",
       "defaultAnswer": "Ending Credits Roll"
     },
     {
       "id": "12b9d90c-27fb-41f0-a54e-157f9592fe6f",
-      "question": "Which OBS scene should Firebot switch back to after the credits finish?",
+      "question": "Which OBS scene should come up after the credits finish?",
       "answerType": "text",
       "replaceToken": "%RETURN_SCENE%",
-      "helpText": "Used by the Credits Ended event handler.",
+      "helpText": "Firebot switches to this scene when the credits are done — for example your 'Starting Soon' or 'Thanks for watching' scene. Type its name exactly as it appears in OBS.",
       "defaultAnswer": "Starting Soon"
-    },
-    {
-      "id": "a0d94c2f-ead1-4ab1-a64f-57e5fa2eadc5",
-      "question": "Which Firebot overlay instance hosts the farewell?",
-      "answerType": "text",
-      "replaceToken": "%FAREWELL_OVERLAY_INSTANCE%",
-      "helpText": "Create a dedicated overlay instance in Settings > Overlay (e.g. \"farewell\"). Only used by the live sequence.",
-      "defaultAnswer": "farewell"
     }
   ]
 }

@@ -1,284 +1,308 @@
-# Installing Stream-End Credits
+# Stream-End Credits — setup guide
 
-A complete, front-to-back guide to set up the stream-end credits sequence: install the script, import
-the ready-made effects, connect it to OBS, and roll your first credits. No coding needed, and you can
-test the whole thing safely without going live.
+Roll movie-style credits at the end of your stream, thanking everyone who followed, subbed, gifted,
+cheered or raided — collected for you automatically while you're live.
 
-There are **two files** in each release:
+**Setup takes about 10 minutes and five steps.** No coding. You can test everything without going
+live.
 
-- **`firebot-stream-end-credits.js`** — the script (the engine). Installs into Firebot.
-- **`stream-end-sequence.firebotsetup`** — a ready-made **Setup** you import into Firebot. It builds
-  the whole end-of-stream sequence for you (plus a safe offline test), so you don't have to wire it
-  by hand.
+> **One computer or two?** Most people run Firebot and OBS on the same computer — this guide is
+> written for that. If your OBS is on a *different* computer, do the same five steps, then read
+> [OBS on a different computer](#obs-on-a-different-computer).
 
----
+## What you need
 
-## Before you start
-
-Have these ready first — the sequence relies on them:
-
-- **Firebot 5.65 or newer**, installed and connected to your Twitch account, on your **streaming
-  machine** (the guide calls it your "laptop").
-- **OBS on a separate machine**, with **Firebot connected to OBS** (via OBS WebSocket — Firebot ▸
-  Settings ▸ Integrations / Setup). Firebot needs this connection to change scenes and set the
-  credits browser source. *(If OBS is on the same machine as Firebot, that's fine too — use
-  `localhost` wherever the guide says to use your laptop's IP.)*
-- **Both machines on the same home network.**
-- **(Optional, for the Discord thank-you)** Firebot's **Discord integration** set up — the same
-  channel/webhook you use for go-live posts. Skip this if you don't want the Discord message.
+- **Firebot 5.67 or newer**, signed in to your Twitch account.
+- **OBS 28 or newer.**
+- These two files from the
+  [latest release](https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/releases/latest):
+  - `firebot-stream-end-credits.js` — the plugin
+  - `stream-end-sequence.firebotsetup` — a ready-made setup that wires everything for you
 
 ---
 
-## 1. Get the files
+## Step 1 — Let Firebot control OBS
 
-From the project's **Releases**, download both:
+*Already use Firebot to change OBS scenes? Skip to step 2.*
 
-- `firebot-stream-end-credits.js`
-- `stream-end-sequence.firebotsetup`
+1. In **OBS**: **Tools ▸ WebSocket Server Settings**. Tick **Enable WebSocket server**, then click
+   **Show Connect Info** and keep that window open — you need the **Server Password**.
+2. In **Firebot**: **Settings ▸ Integrations**, find **OBS** and click **Configure**.
+   - **IP Address:** `localhost`
+   - **Port:** `4455`
+   - **Password:** the Server Password from OBS
+3. Click **Save**.
 
-<details>
-<summary>Building from source (developers only)</summary>
+## Step 2 — Install the plugin
 
-From the project root run `npm install` then `npm run build`. The script is written to
-`dist/firebot-stream-end-credits.js`; the setup file lives at `presets/stream-end-sequence.firebotsetup`.
-</details>
+1. In **Firebot**: **Settings ▸ Plugins & Scripts**. (If the banner at the top says plugins are
+   disabled, click **Enable**.)
+2. Click **Install From File** and choose `firebot-stream-end-credits.js`.
 
-## 2. Install the script (on the laptop)
+It now shows under **Installed Plugins**. You don't need to change any of its settings.
 
-1. In Firebot: **File ▸ Open Data Folder**, then open the **`scripts`** subfolder.
-2. Copy **`firebot-stream-end-credits.js`** into that `scripts` folder.
-3. In Firebot: **Settings ▸ Scripts**, and turn on **Custom Scripts** (accept the security warning).
-4. Still under **Settings ▸ Scripts ▸ Startup Scripts**, click **Add New Script**, choose
-   `firebot-stream-end-credits.js`, and set the options:
-   - **Enabled** — the master on/off switch (leave it on).
-   - **Web Server Host** — your laptop's **IP address on your home network** (e.g. `192.168.1.50`),
-     so OBS on the other machine can reach it. Leave it as `localhost` **only** if OBS is on the same
-     machine. (Not sure of your IP? It's in your computer's Wi-Fi/network settings.)
-   - Leave the rest at their defaults for now (look and speed are covered in step 9).
-5. **Restart Firebot** so the script loads.
+## Step 3 — Make a credits scene in OBS
 
-<details>
-<summary>Optional: confirm it loaded</summary>
+1. Add a new **scene** and name it exactly: `Ending Credits Roll`
+2. In that scene, add a **Browser** source and name it exactly: `Credits`
+3. In the Browser source's settings:
+   - **Width** and **Height:** your stream size (usually `1920` and `1080`)
+   - Tick **Shutdown source when not visible**
+   - Tick **Refresh browser when scene becomes active**
+   - Leave the URL as it is — Firebot fills it in each time.
+4. Click **OK**.
 
-If something seems off later, open Firebot's log (the scrolling text in the Firebot window) and look
-for a line like `[stream-end-credits] ... loaded (enabled=true)`.
-</details>
+> **Want sound during the credits?** If your music or microphone are sources inside your other
+> scenes, add them to this scene too.
 
-## 3. Open the firewall (on the laptop)
+## Step 4 — Import the ready-made setup
 
-So OBS on the other machine can reach Firebot:
+1. In **Firebot**, open the **File** menu (on a Mac: the **Firebot** menu) ▸ **Firebot Setups ▸
+   Import Firebot Setup…** and choose `stream-end-sequence.firebotsetup`.
+2. Firebot asks three questions. If you used the names from step 3, keep the first two answers as
+   they are:
 
-- Allow **incoming connections on port 7472 (TCP)** through the laptop's firewall.
-- **Home network only** — never open port 7472 to the public internet.
-- Give the laptop a **fixed IP address** (a "reserved"/"static" lease in your router, or a stable
-  computer name) so the address doesn't change and break the OBS link.
+   | Firebot asks | Answer |
+   |---|---|
+   | *In OBS, what is your credits Browser source called?* | `Credits` |
+   | *In OBS, which scene shows the credits?* | `Ending Credits Roll` |
+   | *Which OBS scene should come up after the credits finish?* | The scene you want to end on — for example `Starting Soon`. Type its name exactly as it appears in OBS. |
 
-## 4. Check that OBS can reach Firebot
+3. Finish the import.
 
-This quick check saves a lot of headaches — do it before anything else.
+## Step 5 — Try it
 
-1. **On the OBS machine**, open a web browser and go to:
-   `http://<your-laptop-IP>:7472/integrations/stream-end-credits/view`
-   (use the IP from step 2, e.g. `http://192.168.1.50:7472/...`).
-2. You should see a credits page. It's empty until you add credits — that's expected.
+In **Firebot**, open **Preset Effect Lists** and click the **▶** button next to
+**Stream End Sequence (OFFLINE Test)**.
 
-If the page loads, networking is good. If it **doesn't**, fix that first: re-check the firewall
-(step 3) and that **Web Server Host** is your laptop's IP, not `localhost`. *(The same link with
-`localhost` always works in a browser on the laptop itself — handy for previewing.)*
+OBS should switch to your credits scene, roll a few sample names (alice, bob, carol…), and then
+switch to the scene you chose in step 4. That's the whole thing working. Run it as often as you
+like — it never posts anywhere.
 
-## 5. Set up OBS (browser source + a credits scene)
+> **Only test when you're not live.** The test swaps the names collected so far for the sample
+> names. (When your next stream starts, the samples are cleared away by themselves.)
 
-On the **OBS machine**:
+**If nothing happens,** see [Troubleshooting](#troubleshooting).
 
-1. Add a **Browser Source** — name it something like **`Credits`**.
-   - The URL can be anything for now (the script replaces it on each roll). Size it to your canvas
-     (e.g. 1920×1080). The background is transparent.
-   - ✅ Turn on **"Shutdown source when not visible"** (important — it makes the credits start from
-     the top exactly when shown, and ensures the finish is detected correctly).
-   - ✅ Turn on **"Refresh browser when scene becomes active"**.
-2. Create a **scene** to show the credits on (e.g. **`Ending Credits Roll`**) and put the `Credits`
-   browser source in it. Note the **exact name** — you'll enter it when you import the setup.
-3. Note the name of the scene you'll return to afterward (e.g. your "Starting Soon" / outro scene).
+---
 
-## 6. Import the stream-end setup
+## You're done — here's what happens on stream
 
-1. In Firebot: **Settings ▸ General ▸ Import a Setup** (or the **Setups** area), and choose
-   **`stream-end-sequence.firebotsetup`**.
-2. Firebot asks a few questions. The **defaults match the names from step 5**, so if you used those
-   you can just accept them:
-   - **Credits browser source name** (default `Credits`)
-   - **Ending/credits scene** (default `Ending Credits Roll`)
-   - **Return scene** after credits finish (default `Starting Soon`)
-   - **Farewell overlay instance** (default `farewell` — only used by the live sequence)
+- **While you're live**, Firebot quietly collects everyone to thank: new followers, subs, gift subs,
+  cheers, raids, watch streaks, and your mods and VIPs (the first time they chat).
+- **When you raid someone at the end of your stream**, the credits roll automatically.
+- **When the credits finish**, OBS switches to the scene you chose.
+- **When your next stream starts**, the list starts fresh.
 
-> **Prefer to pick from a list?** Those same fields are **live dropdowns inside each effect**. After
-> importing, open a preset and you can choose your scene and browser source from dropdowns populated
-> by your connected OBS — the import answers just pre-fill them. (Firebot's import questions can only
-> be typed text, so they can't show your OBS list during import — but the effects can, afterward.)
-> The **Discord channel** isn't asked during import at all; you always pick it from its dropdown
-> (step 8).
+**Don't end with a raid?** Click **▶** next to **Stream End Sequence** in **Preset Effect Lists**
+whenever you want the credits to roll (or set up a hotkey or Stream Deck button that runs it).
 
-This creates two **preset effect lists** and one event handler:
+---
 
-- **Stream End Sequence** — the live sequence: Generate credits → set the OBS browser source URL →
-  change to the credits scene → post the Discord thank-you → show the farewell.
-- **Stream End Sequence (OFFLINE Test)** — the same credits reveal, but with **no Discord message and
-  no farewell**, pre-loaded with sample credits. Safe to run anytime.
-- **Credits Ended → switch back** — when the roll finishes, Firebot returns to your return scene.
+## Make it yours
 
-## 7. Test it safely (offline, no Discord)
+In **Firebot**: **Settings ▸ Plugins & Scripts**, then **Configure** on the plugin. Changes are used
+the next time the credits roll.
 
-Run the **Stream End Sequence (OFFLINE Test)** preset (Preset Effect Lists ▸ run it).
-
-- It clears the list, adds a few sample names, generates the credits, points your `Credits` source at
-  them, and switches to your credits scene — then switches back when the roll ends.
-- It does **not** post to Discord and does **not** show the farewell, so you can run it as many times
-  as you like without going live or cluttering a Discord server.
-
-> ⚠️ **Don't use the live "Stream End Sequence" to test** — it posts the thank-you to your real
-> Discord channel every time you run it. Use the OFFLINE Test preset until you're ready for air.
-
-If the credits roll in OBS and it switches back on its own, you're set.
-
-## 8. Finish wiring the live sequence
-
-Before your first real stream end, open the **Stream End Sequence** preset and finish two things the
-import can't fill in for you:
-
-- **Discord channel** — open the *Send Discord Message* effect and **select your channel** (the body
-  is already `$gratitudeSummary[discord]`). Remove this effect if you don't want a Discord post.
-- **Farewell** — replace the placeholder *Show HTML* content with your own goodbye. For best results,
-  create a dedicated **overlay instance** named `farewell` (Firebot ▸ Settings ▸ Overlay) and a
-  matching OBS browser source for it. Until that instance exists, the farewell shows on your default
-  overlay. Remove the *Show HTML* effect if you don't want a farewell.
-
-## 9. Change the look and speed (no rebuilding)
-
-**Pick a theme** — in **Settings ▸ Scripts ▸ Startup Scripts**, use the script's **Theme** dropdown to
-choose from 38 built-in looks (Neon Night Drive, Roller Disco, On Deck, Capture the Flag, Blue Note,
-Mission Control, and many more — see [`THEMES.md`](../THEMES.md) for the full gallery). **Classic Film**
-is the default. Pick **🎲 Random / Shuffle** to get a different theme every time you generate credits.
-Save, then run the credits again — the next roll uses the new theme.
-
-**Colours and fonts** — the **Custom CSS** option is layered *on top of* the selected theme (it always
-wins), so you can tweak any theme without rebuilding. For example:
-
-```css
-:root { --credits-color: #ffd54a; --credits-font: "Comic Sans MS", cursive; }
-.credits-block__title { text-transform: uppercase; }
-```
-
-Save, then refresh the credits page — the new styling applies right away.
-
-**Speed** — Custom CSS can't change timing, so two more options handle that:
-
-- **Scroll Speed (pixels/sec)** — how fast the crawl moves. Default **60**. Lower is slower and
-  easier to read; higher is faster. Multiples of your display's refresh rate (60, 120) give the
-  smoothest, judder-free crawl.
-- **Slideshow Time Per Slide (seconds)** — how long each slide stays up (slideshow mode). Default
-  **5**.
-
-Edit either, save, and run the credits again — the next roll uses the new speed.
-
-> Two display modes: the credits **scroll** by default (the movie crawl). Set Generate Credits to
-> **slideshow** to page through one section at a time instead.
-
-## 10. The Discord thank-you message
-
-The live sequence uses **`$gratitudeSummary[discord]`** — a warm, ready-to-post message with an emoji
-section per type and the amounts (e.g. `🎁 **Gift subs:** **gail** (20 subs)`, `🚀 **Raids:** **boss**
-(412 viewers)`). You can use `$gratitudeSummary` other ways in any text box:
-
-- `$gratitudeSummary` → counts only, e.g. `Followers: 1, Subscribers: 1, Cheers: 1`
-- `$gratitudeSummary[names]` → top-5 names per type
-- `$gratitudeSummary[names, 3]` → cap each list at 3, adding `…and X more`
-- `$gratitudeSummary[discord, 3]` → the Discord message, each section capped at 3
-- `$gratitudeSummary[discord, all]` → **thank everyone** — no cap, no `…and X more` (also works as
-  `$gratitudeSummary[names, all]`)
-
-> Remember: anywhere the **Send Discord Message** effect runs, it posts **for real**. Test with the
-> OFFLINE preset (step 7), which leaves Discord out.
-
-## 11. Collecting credits automatically during the stream
-
-> **Shortcut:** the importable preset now includes a **Stream Credits** Event Set that wires every event below for you (including the role-filtered mod/VIP capture and the gift-sub setup) — import it and you can skip the manual steps in this section. The table below remains as reference and for anyone wiring events by hand.
-
-So the credits fill themselves in, attach **Stream Credits: Register Event** to the Firebot events
-you want to thank, and pick the matching **Credit Type** on each. The effect reads the name (and
-amount, where it applies) from the event automatically.
-
-| Firebot event | Register Event → Credit Type |
+| Setting | What it does |
 |---|---|
-| Follow | `follow` |
-| Sub | `sub` |
-| Community Subs Gifted | `gift-sub` |
-| Sub Gifted | `gift-sub` *(enable the setting below)* |
-| Cheer | `cheer` |
-| Incoming Raid | `raid` |
-| Watch Streak | `watch-streak` |
-| Viewer Arrived (role = Moderator) | `mod` |
-| Viewer Arrived (role = VIP) | `vip` |
+| **Theme** | The look of the credits. There are 38 — see them all in the [theme gallery](../THEMES.md). **🎲 Random / Shuffle** picks a different one every time. |
+| **Credits Title** | The big title on the opening card, usually your channel name. Blank shows "Tonight's Stream". |
+| **Credits Tagline** | The small line under the title. Blank shows "Filmed before a live audience". |
+| **Scroll Speed** | How fast the credits move. `60` is comfortable; lower is slower. |
+| **Seconds Per Slide** | Only for slideshow style (see below). |
+| **Web Server Host** | Leave blank. |
+| **Custom CSS** | Leave blank unless you know CSS. |
 
-Want only milestone streaks (e.g. ≥5)? Add Firebot's built-in **Watch Streak Count** event filter to the Watch Streak event — the script credits whoever the event reports, so the filter controls who qualifies.
+**Prefer a slideshow to a scroll?** Open **Preset Effect Lists ▸ Stream End Sequence ▸ ⋯ ▸ Edit**,
+click the pencil on **Stream Credits: Generate Credits**, and change **Display Mode** to
+**Slideshow**.
 
-Also attach **Stream Credits: Clear Credits** to your **Stream Online** event, so each stream starts
-with an empty list.
+---
 
-### Thanking mods & VIPs (by role, not by event)
+## Optional extras
 
-There's no event for your *existing* mods/VIPs, so credit them by role:
+Both are included but switched off, so nothing surprising happens on your first stream. To turn one
+on: **Preset Effect Lists ▸ Stream End Sequence ▸ ⋯ ▸ Edit**, click the **⋮** next to the effect,
+and choose **Enable Effect**.
 
-- **Automatic:** attach **Register Event** to the **Viewer Arrived** event, limited to the role —
-  either with the event's **Filters** (a Twitch-role filter for *Moderator* / *VIP*), or a
-  **Conditional Effects** effect that checks the viewer's role. Use two: Moderator → `mod`, VIP →
-  `vip`.
-  - ⚠️ Register Event credits **whoever triggers it** — it doesn't check the role itself. The role
-    limit *must* come from the filter/conditional, or **every** arriving viewer becomes a `mod`.
-- **Manual (simplest):** drop **Register Event (Manual)** effects (type `mod`/`vip` + usernames) into
-  a command you run at stream start. Best for a small fixed team.
+### A thank-you post in Discord
 
-> **Accurate gift-sub counts:** the Stream Credits set wires **both** Community Subs Gifted and Sub Gifted to `gift-sub`. This stays accurate because Firebot's **Settings ▸ Triggers ▸ "Ignore Related Gift Sub Events"** (`IgnoreSubsequentSubEventsAfterCommunitySub`) is **on by default** — it suppresses the per-recipient Gift Sub events that belong to a community bundle, so each gifter is credited exactly once (bulk, single-to-community, or a sub gifted directly to one person). Just don't turn that setting off.
+Posts a message to your Discord when the credits roll, like:
+`🎁 Gift subs: gail (20 subs)` · `🚀 Raids: boss (412 viewers)`
 
-## 12. Running it at the end of your stream
+1. **In Discord**, give Firebot a way to post: open the channel's settings (**Edit Channel**) ▸
+   **Integrations** ▸ **Webhooks** ▸ **New Webhook**, then click **Copy Webhook URL**. (You need to
+   be allowed to manage the server or channel.)
+2. **In Firebot**: **Settings ▸ Integrations ▸ Discord ▸ Configure**. Under **Saved Channels**, add
+   a channel: give it a name you'll recognise and paste the webhook URL. Save.
+3. Enable the **Send Discord Message** effect (as above), click its pencil, and pick that channel.
 
-Trigger the **Stream End Sequence** preset when you wrap up — most people run it from their
-**outgoing raid** event (the one that fires when **you** raid someone, not when someone raids you):
+> This posts for real every time **Stream End Sequence** runs. Test with the **OFFLINE Test**
+> version — it never posts.
 
-1. Create an Event on the outgoing-raid event.
-2. Give it one effect: **Run Preset Effect List → Stream End Sequence**.
+### A goodbye message on screen
 
-That's the whole loop: you raid out → credits roll in OBS → the thank-you posts to Discord → the
-farewell shows → Credits Ended switches you back. (The raid event fires the moment you start the
-raid, so the credits roll during Twitch's ~90-second raid countdown.)
+Shows a short "Thanks for watching" message over the credits.
 
-<details>
-<summary>Building the sequence by hand (instead of importing)</summary>
+1. Enable the **Show HTML** effect (as above). Click its pencil to change the wording.
+2. It appears on your Firebot overlay, which OBS shows through a Browser source. In the
+   `Ending Credits Roll` scene, above `Credits`, add a **Browser** source with the URL
+   `http://localhost:7472/overlay/` and your stream size (`1920` × `1080`). If you already have a
+   Firebot overlay source in another scene, you can add that same source here instead.
 
-If you'd rather not import the setup, build the live list yourself, in order:
+---
 
-1. **Generate Credits** (scroll or slideshow).
-2. **OBS: Set OBS Browser Source URL** — target your `Credits` source, URL `$effectOutput[creditsUrl]`.
-3. **OBS: Change Scene** → your credits scene (or **Toggle Source Visibility → Show** the `Credits`
-   source if you don't use a dedicated scene).
-4. *(optional)* **Send Discord Message** with `$gratitudeSummary[discord]`.
-5. *(optional)* **Show HTML** for the farewell on a dedicated overlay instance.
+## OBS on a different computer
 
-Then add an Event on **Stream-End Credits ▸ Credits Ended** that does the opposite of step 3 (Change
-Scene back, or Toggle Source Visibility → Hide).
-</details>
+Do steps 1–5 above, with these differences:
+
+1. **Step 1 (Firebot ▸ OBS):** instead of `localhost`, type the **OBS computer's address** — it's
+   shown as **Server IP** in OBS's **Show Connect Info** window.
+2. **Allow the two computers to talk** (both are one-time firewall prompts or rules):
+   - On the **OBS computer**, allow incoming connections on port **4455** (so Firebot can control
+     OBS).
+   - On the **Firebot computer**, allow incoming connections on port **7472** (so OBS can load the
+     credits).
+3. **Check it:** on the **OBS computer**, open a web browser and go to
+   `http://FIREBOT-COMPUTER-ADDRESS:7472/plugins/stream-end-credits/view`
+   You should see a (probably empty) credits page. If you do, you're set.
+
+Good to know:
+
+- **You don't need to type the Firebot computer's address into the plugin.** It finds it by itself
+  each time the credits roll, even if your router changes it. (The **Configure** window shows the
+  address it found, next to **Web Server Host**.)
+- Both computers must be on the same home network. Never open these ports to the internet.
+- Using the **goodbye message** extra? Its overlay Browser source in OBS needs the Firebot
+  computer's address too, e.g. `http://FIREBOT-COMPUTER-ADDRESS:7472/overlay/`.
 
 ---
 
 ## Troubleshooting
 
-| Problem | Check |
+| What you see | What to check |
 |---|---|
-| The effects aren't in Firebot | Custom Scripts turned on? Added as a **Startup** script? Firebot **restarted**? |
-| The preview link works on the laptop but not from OBS | Firewall port 7472 open; **Web Server Host** set to the laptop's IP (not `localhost`). |
-| OBS source is blank | The browser source is a **URL** (not a local file); refresh it; the address uses the laptop's IP. |
-| Scene won't change / URL won't set | Firebot must be **connected to OBS** (OBS WebSocket). Check Firebot ▸ Settings ▸ Integrations. |
-| Credits page is empty | Add credits **before** Generate; types with no credits show nothing. |
-| Old credits after a new roll | Use the **new** per-roll link, or turn on OBS "Refresh browser when scene becomes active". |
-| Credits Ended never fires | The finish signal must reach the laptop — same IP/firewall as the preview link. |
-| Switches back too early / credits half-done when shown | Turn on **"Shutdown source when not visible"** on the `Credits` source. |
-| A test posted to Discord | You ran the live **Stream End Sequence** — use **Stream End Sequence (OFFLINE Test)** instead. |
+| **OBS doesn't switch scenes** | Firebot isn't connected to OBS. Redo step 1 — the password is the usual culprit. OBS must be open. |
+| **OBS switches, but the credits are blank** | The Browser source must be named exactly `Credits` and be inside the credits scene (step 3). On two computers, do the browser check in [OBS on a different computer](#obs-on-a-different-computer). |
+| **The credits start halfway through, or it switches back too early** | Tick **Shutdown source when not visible** on the `Credits` Browser source (step 3). |
+| **It never switches back after the credits** | The "scene to show after" name doesn't match OBS. Fix it in **Events ▸ Stream Credits ▸ Return to scene when credits end**. |
+| **Nobody shows up in the credits** | In **Events**, make sure the **Stream Credits** set is switched on. Only things that happen while Firebot is running and connected are collected. |
+| **The plugin's effects are missing in Firebot** | You need Firebot **5.67 or newer**, with plugins enabled (step 2). |
+| **A test posted to Discord** | You ran **Stream End Sequence** with the Discord extra on. Use **Stream End Sequence (OFFLINE Test)** for testing. |
+| **Upgraded Firebot and the plugin vanished** | See "Upgrading from 0.4.0 or earlier" below. |
+
+---
+
+## More detail (you probably don't need this)
+
+<details>
+<summary>What the setup adds to Firebot</summary>
+
+- **Preset Effect Lists**
+  - **Stream End Sequence** — builds the credits, points your `Credits` Browser source at them,
+    switches to your credits scene. (Plus the two optional extras, switched off.)
+  - **Stream End Sequence (OFFLINE Test)** — the same with sample names, no extras.
+- **Events ▸ Stream Credits** — one event per thing to thank (follow, sub, gift subs, cheer, raid,
+  watch streak, mod arrived, VIP arrived), plus: clear the list when your stream starts, roll the
+  credits when you start a raid, and switch scenes when the credits end.
+
+Everything is ordinary Firebot events and effects, so you can open and change any of it.
+</details>
+
+<details>
+<summary>Thanking someone by hand, or adding your own credit types</summary>
+
+Use the **Stream Credits: Register Event (Manual)** effect anywhere in Firebot (a command, a channel
+reward, a hotkey). Give it a **Credit Type**, a **Username** and an optional **Amount**. The built-in
+types are `follow`, `sub`, `gift-sub`, `cheer`, `raid`, `watch-streak`, `mod` and `vip`; anything
+else you type (say `Artist` or `Clip of the night`) becomes its own titled section in the credits.
+
+To credit people automatically from another Firebot event, add **Stream Credits: Register Event** to
+that event and pick the matching type.
+</details>
+
+<details>
+<summary>Only thank long watch streaks</summary>
+
+Open **Events ▸ Stream Credits ▸ Watch Streak** and add Firebot's **Watch Streak Count** filter (for
+example, 5 or more).
+</details>
+
+<details>
+<summary>Gift sub counts</summary>
+
+The setup listens to both of Firebot's gift-sub events. Counts stay correct as long as Firebot's
+**Settings ▸ Triggers ▸ Ignore Related Gift Sub Events** stays on (it is on by default).
+</details>
+
+<details>
+<summary>Using <code>$gratitudeSummary</code> in your own messages</summary>
+
+Type it into any Firebot text box:
+
+| You type | You get |
+|---|---|
+| `$gratitudeSummary` | Counts only: `Followers: 1, Subscribers: 1, Cheers: 1` |
+| `$gratitudeSummary[names]` | Up to 5 names per type |
+| `$gratitudeSummary[names, 3]` | Up to 3 names per type, then "…and X more" |
+| `$gratitudeSummary[discord]` | The ready-made Discord post, with emoji and amounts |
+| `$gratitudeSummary[discord, all]` | The Discord post naming everyone |
+</details>
+
+<details>
+<summary>Styling with Custom CSS</summary>
+
+Custom CSS is layered on top of whichever theme you picked, and always wins. For example:
+
+```css
+:root { --credits-color: #ffd54a; --credits-font: "Comic Sans MS", cursive; }
+.credits-block__title { text-transform: uppercase; }
+```
+</details>
+
+<details>
+<summary>Upgrading from 0.4.0 or earlier</summary>
+
+Firebot 5.67 replaced "Startup Scripts" with "Plugins", and versions up to 0.4.0 stopped loading
+(nothing shows under Installed Plugins).
+
+1. In Firebot: **File ▸ Open Data Folder** (on a Mac: the **Firebot** menu), open the `scripts` folder, and replace the old
+   `firebot-stream-end-credits.js` with the new one. Restart Firebot. Your settings carry over.
+   (Don't use *Install From File* for this upgrade — it would add a second copy.)
+2. The old **Enabled** setting is gone — use the plugin's **⋮** menu ▸ **Disable** instead.
+3. If you saved the credits preview link anywhere, change `/integrations/` in it to `/plugins/`.
+   Nothing else needs changing.
+</details>
+
+<details>
+<summary>Updating to a newer version later</summary>
+
+Download the new `firebot-stream-end-credits.js`, then in Firebot: **File ▸ Open Data Folder** (on a
+Mac: the **Firebot** menu), open the `scripts` folder, and replace the old file with the new one.
+Restart Firebot. Your settings are kept.
+
+(The **⋮ ▸ Update** button doesn't work for this: Firebot refuses a new file with the same name as
+the old one. And don't use *Install From File* — it would add a second copy.)
+</details>
+
+<details>
+<summary>Building everything by hand instead of importing</summary>
+
+Make a preset effect list with, in order:
+
+1. **Stream Credits: Generate Credits**
+2. **Set OBS Browser Source URL** — your `Credits` source, URL `$effectOutput[creditsUrl]`
+3. **Change OBS Scene** — your credits scene
+
+Then add an event on **Stream-End Credits ▸ Credits Ended** that changes to the scene you want
+afterwards, **Stream Credits: Register Event** on each Twitch event you want to thank, and
+**Stream Credits: Clear Credits** on **Stream Online**.
+</details>
+
+<details>
+<summary>Building from source (developers)</summary>
+
+`npm install`, then `npm run build`. The plugin is written to `dist/firebot-stream-end-credits.js`;
+the setup file is `presets/stream-end-sequence.firebotsetup`.
+</details>

@@ -1,4 +1,4 @@
-import type { ScriptModules } from "@crowbartools/firebot-custom-scripts-types";
+import type { ReplaceVariable } from "@crowbartools/firebot-types";
 import { toAmount } from "../credits/coerce";
 import { type BuiltInCreditType, type Credit, isBuiltInCreditType } from "../credits/types";
 import { type CreditsBlock, buildCreditsModel } from "../view/model";
@@ -8,9 +8,8 @@ export const GRATITUDE_SUMMARY_HANDLE = "gratitudeSummary";
 /** Default number of names listed per type before truncation. */
 export const DEFAULT_MAX_NAMES = 5;
 
-type ReplaceVariable = Parameters<
-  ScriptModules["replaceVariableManager"]["registerReplaceVariable"]
->[0];
+/** A real (evaluated) replace variable — Firebot's union also admits evaluator-less "spoofed" ones. */
+type EvaluatedVariable = Exclude<ReplaceVariable, { definition: { spoof: true } }>;
 
 export interface GratitudeSummaryOptions {
   includeNames: boolean;
@@ -141,7 +140,7 @@ function parseMaxNames(arg: unknown): number {
  */
 export function buildGratitudeSummaryVariable(store: {
   snapshot(): Credit[];
-}): ReplaceVariable {
+}): EvaluatedVariable {
   return {
     definition: {
       handle: GRATITUDE_SUMMARY_HANDLE,

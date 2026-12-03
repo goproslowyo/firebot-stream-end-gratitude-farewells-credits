@@ -1,4 +1,3 @@
-import type { ScriptModules } from "@crowbartools/firebot-custom-scripts-types";
 import { DEFAULT_THEME_ID, RANDOM_THEME_NAME, THEME_PRESETS } from "../view/themes";
 import {
   COMPLETE_ROUTE_FILE,
@@ -10,12 +9,7 @@ import {
   THEME_CSS_ROUTE,
 } from "./server";
 
-type Captured = {
-  prefix: string;
-  route: string;
-  method: string;
-  callback: (req: FakeRequest, res: FakeResponse) => void | Promise<void>;
-};
+type RouteCallback = (req: FakeRequest, res: FakeResponse) => void | Promise<void>;
 
 type FakeRequest = { params?: Record<string, string> };
 
@@ -47,125 +41,85 @@ function makeFakeResponse(): FakeResponse {
   };
 }
 
-function makeFakeHttpServer() {
-  const registered: Captured[] = [];
-  const unregistered: Array<{ prefix: string; route: string; method: string }> = [];
-  const httpServer = {
-    registerCustomRoute(
-      prefix: string,
-      route: string,
-      method: string,
-      callback: Captured["callback"],
-    ) {
-      registered.push({ prefix, route, method, callback });
-      return true;
-    },
-    unregisterCustomRoute(prefix: string, route: string, method: string) {
-      unregistered.push({ prefix, route, method });
-      return true;
-    },
-  };
-  return { registered, unregistered, httpServer };
+function newServer(options?: {
+  host?: string;
+  idFactory?: () => string;
+  maxGenerations?: number;
+  detectHost?: () => string | undefined;
+}): CreditsServer {
+  // No LAN detection by default, so URLs are deterministic on any machine.
+  return new CreditsServer({ info: jest.fn() }, { detectHost: () => undefined, ...options });
 }
 
-const fakeLogger = {
-  debug: jest.fn(),
-  info: jest.fn(),
-  warn: jest.fn(),
-  error: jest.fn(),
-} as unknown as ScriptModules["logger"];
-
-function newServer(
-  httpServer: unknown,
-  options?: { host?: string; idFactory?: () => string; maxGenerations?: number },
-): CreditsServer {
-  return new CreditsServer(httpServer as ScriptModules["httpServer"], fakeLogger, options);
+/** The `{ path, method }` pairs the server asks Firebot to register. */
+function routeMeta(server: CreditsServer) {
+  return server.routeDefinition().routes.map(({ path, method }) => ({ path, method }));
 }
 
-function routeMeta(registered: Captured[]) {
-  return registered.map(({ prefix, route, method }) => ({ prefix, route, method }));
-}
-
-function findRoute(registered: Captured[], route: string): Captured {
-  const match = registered.find((entry) => entry.route === route);
+/** The handler Firebot would mount for `path` (invoked with fakes in place of Express req/res). */
+function findRoute(server: CreditsServer, path: string): RouteCallback {
+  const match = server.routeDefinition().routes.find((entry) => entry.path === path);
   if (!match) {
-    throw new Error(`route not registered: ${route}`);
+    throw new Error(`route not defined: ${path}`);
   }
-  return match;
+  return match.handler as unknown as RouteCallback;
 }
 
 describe("CreditsServer static view", () => {
-  it("registers a GET route for the static credits view on start", () => {
-    const { registered, httpServer } = makeFakeHttpServer();
+  it("registers a GET route for the static credits view", () => {
+    const server = newServer();
 
-    newServer(httpServer).start();
-
-    expect(routeMeta(registered)).toContainEqual({
-      prefix: CREDITS_ROUTE_PREFIX,
-      route: STATIC_VIEW_ROUTE,
+    expect(routeMeta(server)).toContainEqual({
+      path: STATIC_VIEW_ROUTE,
       method: "GET",
     });
   });
 
   it("serves an HTML credits view from the static route handler", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    newServer(httpServer).start();
+    const server = newServer();
 
     const res = makeFakeResponse();
-    await findRoute(registered, STATIC_VIEW_ROUTE).callback({}, res);
+    await findRoute(server, STATIC_VIEW_ROUTE)({}, res);
 
     expect(res.headers["Content-Type"]).toMatch(/text\/html/);
     expect(res.body?.toLowerCase()).toContain("<!doctype html>");
     expect(res.body?.toLowerCase()).toContain("credits");
   });
 
-  it("unregisters the static route on stop", () => {
-    const { unregistered, httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer);
-    server.start();
-    server.stop();
+  it("declares its routes under the plugin's own prefix (Firebot mounts them at /plugins/<prefix>/…)", () => {
+    const definition = newServer().routeDefinition();
 
-    expect(unregistered).toContainEqual({
-      prefix: CREDITS_ROUTE_PREFIX,
-      route: STATIC_VIEW_ROUTE,
-      method: "GET",
-    });
+    expect(definition.prefix).toBe(CREDITS_ROUTE_PREFIX);
+    expect(definition.routes).toHaveLength(4);
   });
 });
 
 describe("CreditsServer generations", () => {
-  it("registers a dynamic per-generation route on start", () => {
-    const { registered, httpServer } = makeFakeHttpServer();
+  it("registers a dynamic per-generation route", () => {
+    const server = newServer();
 
-    newServer(httpServer).start();
-
-    expect(routeMeta(registered)).toContainEqual({
-      prefix: CREDITS_ROUTE_PREFIX,
-      route: `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`,
+    expect(routeMeta(server)).toContainEqual({
+      path: `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`,
       method: "GET",
     });
   });
 
   it("registers every route with an all-lowercase path (Firebot lowercases route params)", () => {
-    const { registered, httpServer } = makeFakeHttpServer();
+    const server = newServer();
 
-    newServer(httpServer).start();
-
-    for (const { route } of registered) {
-      expect(route).toBe(route.toLowerCase());
+    for (const { path } of routeMeta(server)) {
+      expect(path).toBe(path.toLowerCase());
     }
   });
 
   it("serves published HTML for a known generation id", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer, { idFactory: () => "gen-1" });
-    server.start();
+    const server = newServer({ idFactory: () => "gen-1" });
 
     const id = server.publishGeneration("<!doctype html><html><body>roll</body></html>");
     expect(id).toBe("gen-1");
 
     const res = makeFakeResponse();
-    await findRoute(registered, `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`).callback(
+    await findRoute(server, `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`)(
       { params: { [GENERATION_ID_PARAM]: id } },
       res,
     );
@@ -175,11 +129,10 @@ describe("CreditsServer generations", () => {
   });
 
   it("returns 404 for an unknown generation id", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    newServer(httpServer).start();
+    const server = newServer();
 
     const res = makeFakeResponse();
-    await findRoute(registered, `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`).callback(
+    await findRoute(server, `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`)(
       { params: { [GENERATION_ID_PARAM]: "nope" } },
       res,
     );
@@ -188,21 +141,53 @@ describe("CreditsServer generations", () => {
   });
 
   it("builds the OBS-ready URL using the configured host", () => {
-    const { httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer, { host: "192.168.1.50", idFactory: () => "gen-7" });
+    const server = newServer({ host: "192.168.1.50", idFactory: () => "gen-7" });
 
     const id = server.publishGeneration("<html></html>");
 
     expect(server.generationUrl(id)).toBe(
-      `http://192.168.1.50:7472/integrations/${CREDITS_ROUTE_PREFIX}/gen-7/${GENERATION_VIEW_ROUTE_FILE}`,
+      `http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/gen-7/${GENERATION_VIEW_ROUTE_FILE}`,
     );
   });
 
+  it("uses a host set after construction (the Web Server Host parameter), blank falling back to localhost", () => {
+    const server = newServer({ idFactory: () => "gen-7" });
+
+    server.setHost("192.168.1.50");
+    expect(server.staticViewUrl()).toBe(
+      `http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
+    );
+
+    server.setHost("  ");
+    expect(server.staticViewUrl()).toBe(
+      `http://localhost:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
+    );
+  });
+
+  it("auto-detects the LAN address when the host is blank or 'auto', re-checking on every URL", () => {
+    let lan: string | undefined = "192.168.1.20";
+    const server = newServer({ idFactory: () => "gen-7", detectHost: () => lan });
+
+    expect(server.generationUrl("gen-7")).toContain("http://192.168.1.20:7472/");
+
+    // The router hands out a new address mid-session: the next URL follows it.
+    lan = "192.168.1.21";
+    server.setHost("Auto");
+    expect(server.generationUrl("gen-7")).toContain("http://192.168.1.21:7472/");
+
+    // An explicit setting always wins over detection.
+    server.setHost("stream-laptop.local");
+    expect(server.staticViewUrl()).toContain("http://stream-laptop.local:7472/");
+
+    // Nothing detectable (no network): fall back to localhost.
+    lan = undefined;
+    server.setHost("");
+    expect(server.staticViewUrl()).toContain("http://localhost:7472/");
+  });
+
   it("evicts the oldest generation beyond the cap", () => {
-    const { registered, httpServer } = makeFakeHttpServer();
     let n = 0;
-    const server = newServer(httpServer, { idFactory: () => `g${++n}`, maxGenerations: 2 });
-    server.start();
+    const server = newServer({ idFactory: () => `g${++n}`, maxGenerations: 2 });
 
     const first = server.publishGeneration("<html>1</html>");
     server.publishGeneration("<html>2</html>");
@@ -210,7 +195,7 @@ describe("CreditsServer generations", () => {
 
     const res = makeFakeResponse();
     return Promise.resolve(
-      findRoute(registered, `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`).callback(
+      findRoute(server, `:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`)(
         { params: { [GENERATION_ID_PARAM]: first } },
         res,
       ),
@@ -221,45 +206,37 @@ describe("CreditsServer generations", () => {
 });
 
 describe("CreditsServer theme css", () => {
-  it("registers a GET route for the themeable stylesheet on start", () => {
-    const { registered, httpServer } = makeFakeHttpServer();
+  it("registers a GET route for the themeable stylesheet", () => {
+    const server = newServer();
 
-    newServer(httpServer).start();
-
-    expect(routeMeta(registered)).toContainEqual({
-      prefix: CREDITS_ROUTE_PREFIX,
-      route: THEME_CSS_ROUTE,
+    expect(routeMeta(server)).toContainEqual({
+      path: THEME_CSS_ROUTE,
       method: "GET",
     });
   });
 
   it("serves the base stylesheet as text/css", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    newServer(httpServer).start();
+    const server = newServer();
 
     const res = makeFakeResponse();
-    await findRoute(registered, THEME_CSS_ROUTE).callback({}, res);
+    await findRoute(server, THEME_CSS_ROUTE)({}, res);
 
     expect(res.headers["Content-Type"]).toMatch(/text\/css/);
     expect(res.body).toContain("--credits-bg");
   });
 
   it("includes the user's custom css after setCustomCss", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer);
-    server.start();
+    const server = newServer();
     server.setCustomCss(".credit { color: hotpink; }");
 
     const res = makeFakeResponse();
-    await findRoute(registered, THEME_CSS_ROUTE).callback({}, res);
+    await findRoute(server, THEME_CSS_ROUTE)({}, res);
 
     expect(res.body).toContain(".credit { color: hotpink; }");
   });
 
   it("layers the selected theme preset under the custom css, both after base", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer);
-    server.start();
+    const server = newServer();
     const preset = THEME_PRESETS.find((p) => p.id !== DEFAULT_THEME_ID);
     if (!preset) {
       throw new Error("expected a styled preset");
@@ -268,7 +245,7 @@ describe("CreditsServer theme css", () => {
     server.setCustomCss(".credit { color: hotpink; }");
 
     const res = makeFakeResponse();
-    await findRoute(registered, THEME_CSS_ROUTE).callback({}, res);
+    await findRoute(server, THEME_CSS_ROUTE)({}, res);
 
     // base, then preset marker, then custom css — in that order.
     const body = res.body ?? "";
@@ -280,50 +257,42 @@ describe("CreditsServer theme css", () => {
   });
 
   it("serves a styled theme (not the plain base) when Random is selected", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer);
-    server.start();
+    const server = newServer();
     server.setTheme(RANDOM_THEME_NAME);
 
     const res = makeFakeResponse();
-    await findRoute(registered, THEME_CSS_ROUTE).callback({}, res);
+    await findRoute(server, THEME_CSS_ROUTE)({}, res);
 
     expect(res.body).toContain("/* --- Theme preset --- */");
   });
 
   it("sends Cache-Control: no-store so theme changes and Random re-roll on each load", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    newServer(httpServer).start();
+    const server = newServer();
 
     const res = makeFakeResponse();
-    await findRoute(registered, THEME_CSS_ROUTE).callback({}, res);
+    await findRoute(server, THEME_CSS_ROUTE)({}, res);
 
     expect(res.headers["Cache-Control"]).toMatch(/no-store/);
   });
 });
 
 describe("CreditsServer completion", () => {
-  it("registers a per-generation complete route on start", () => {
-    const { registered, httpServer } = makeFakeHttpServer();
+  it("registers a per-generation complete route", () => {
+    const server = newServer();
 
-    newServer(httpServer).start();
-
-    expect(routeMeta(registered)).toContainEqual({
-      prefix: CREDITS_ROUTE_PREFIX,
-      route: `:${GENERATION_ID_PARAM}/${COMPLETE_ROUTE_FILE}`,
+    expect(routeMeta(server)).toContainEqual({
+      path: `:${GENERATION_ID_PARAM}/${COMPLETE_ROUTE_FILE}`,
       method: "GET",
     });
   });
 
   it("invokes the credits-ended handler with the generation id and responds 204", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
     const ended: string[] = [];
-    const server = newServer(httpServer);
+    const server = newServer();
     server.setCreditsEndedHandler((id) => ended.push(id));
-    server.start();
 
     const res = makeFakeResponse();
-    await findRoute(registered, `:${GENERATION_ID_PARAM}/${COMPLETE_ROUTE_FILE}`).callback(
+    await findRoute(server, `:${GENERATION_ID_PARAM}/${COMPLETE_ROUTE_FILE}`)(
       { params: { [GENERATION_ID_PARAM]: "gen-1" } },
       res,
     );
@@ -335,18 +304,8 @@ describe("CreditsServer completion", () => {
 
 describe("CreditsServer view convenience (testing aid)", () => {
   it("logs the OBS-ready credits URL when a generation is published", () => {
-    const { httpServer } = makeFakeHttpServer();
     const info = jest.fn();
-    const logger = {
-      debug: jest.fn(),
-      info,
-      warn: jest.fn(),
-      error: jest.fn(),
-    } as unknown as ScriptModules["logger"];
-    const server = new CreditsServer(httpServer as unknown as ScriptModules["httpServer"], logger, {
-      host: "10.0.0.5",
-      idFactory: () => "gen-1",
-    });
+    const server = new CreditsServer({ info }, { host: "10.0.0.5", idFactory: () => "gen-1" });
 
     const id = server.publishGeneration("<html></html>");
 
@@ -354,26 +313,23 @@ describe("CreditsServer view convenience (testing aid)", () => {
   });
 
   it("serves the placeholder at the static view route before a preview renderer is set", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    newServer(httpServer).start();
+    const server = newServer();
 
     const res = makeFakeResponse();
-    await findRoute(registered, STATIC_VIEW_ROUTE).callback({}, res);
+    await findRoute(server, STATIC_VIEW_ROUTE)({}, res);
 
     expect(res.body?.toLowerCase()).toContain("served by stream-end-credits");
   });
 
   it("serves the live preview from the preview renderer, re-rendered on each request", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer);
-    server.start();
+    const server = newServer();
     // Simulates the live store: what the renderer returns can change between requests.
     let current = "<!doctype html><html><body>HAS_ALICE</body></html>";
     server.setPreviewRenderer(() => current);
 
     const view = () =>
       Promise.resolve(makeFakeResponse()).then((res) =>
-        Promise.resolve(findRoute(registered, STATIC_VIEW_ROUTE).callback({}, res)).then(() => res),
+        Promise.resolve(findRoute(server, STATIC_VIEW_ROUTE)({}, res)).then(() => res),
       );
 
     expect((await view()).body).toContain("HAS_ALICE");
@@ -386,75 +342,24 @@ describe("CreditsServer view convenience (testing aid)", () => {
   });
 
   it("does not let a published generation change the static view (per-gen URLs are separate)", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer, { idFactory: () => "gen-1" });
-    server.start();
+    const server = newServer({ idFactory: () => "gen-1" });
     server.setPreviewRenderer(() => "<!doctype html><html><body>LIVE_PREVIEW</body></html>");
     server.publishGeneration("<!doctype html><html><body>FROZEN_ROLL</body></html>");
 
     const res = makeFakeResponse();
-    await findRoute(registered, STATIC_VIEW_ROUTE).callback({}, res);
+    await findRoute(server, STATIC_VIEW_ROUTE)({}, res);
 
     expect(res.body).toContain("LIVE_PREVIEW");
     expect(res.body).not.toContain("FROZEN_ROLL");
   });
 
   it("sends a no-store cache header on the static view so refreshes are never stale", async () => {
-    const { registered, httpServer } = makeFakeHttpServer();
-    const server = newServer(httpServer);
-    server.start();
+    const server = newServer();
     server.setPreviewRenderer(() => "<!doctype html><html></html>");
 
     const res = makeFakeResponse();
-    await findRoute(registered, STATIC_VIEW_ROUTE).callback({}, res);
+    await findRoute(server, STATIC_VIEW_ROUTE)({}, res);
 
     expect(res.headers["Cache-Control"]).toMatch(/no-store/);
-  });
-});
-
-describe("CreditsServer route ownership across re-initialization", () => {
-  // Models Firebot's web server: one handler per (prefix, route, method); a duplicate
-  // registerCustomRoute is REJECTED (returns false). This reproduces the "No credits generation
-  // for this URL" 404 that happens when the script re-initializes and a stale instance keeps the
-  // routes while the new instance holds the generation.
-  function firebotHttpServer() {
-    const handlers = new Map<string, Captured["callback"]>();
-    const key = (p: string, r: string, m: string) => `${p}|${r}|${m}`;
-    const httpServer = {
-      registerCustomRoute(p: string, r: string, m: string, cb: Captured["callback"]) {
-        const k = key(p, r, m);
-        if (handlers.has(k)) {
-          return false;
-        }
-        handlers.set(k, cb);
-        return true;
-      },
-      unregisterCustomRoute(p: string, r: string, m: string) {
-        return handlers.delete(key(p, r, m));
-      },
-    } as unknown as ScriptModules["httpServer"];
-    const liveHandler = (route: string) => handlers.get(key(CREDITS_ROUTE_PREFIX, route, "GET"));
-    return { httpServer, liveHandler };
-  }
-
-  it("serves a generation published by the most recently started server (no stale-instance 404)", async () => {
-    const { httpServer, liveHandler } = firebotHttpServer();
-
-    // First init (e.g. Firebot startup) claims the routes.
-    newServer(httpServer, { idFactory: () => "old" }).start();
-
-    // Second init (e.g. script reload / settings save) must reclaim the routes.
-    const current = newServer(httpServer, { idFactory: () => "gen1" });
-    current.start();
-    const id = current.publishGeneration("<!doctype html><html><body>CURRENT_ROLL</body></html>");
-
-    const res = makeFakeResponse();
-    await liveHandler(`:${GENERATION_ID_PARAM}/${GENERATION_VIEW_ROUTE_FILE}`)?.(
-      { params: { [GENERATION_ID_PARAM]: id } },
-      res,
-    );
-
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toContain("CURRENT_ROLL");
   });
 });

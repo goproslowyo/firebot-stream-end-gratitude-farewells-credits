@@ -7,10 +7,12 @@ published automatically by GitHub Actions when you push a **`v*` tag** — the
 
 ## Cut a release
 
-1. **Bump the version** in the three places that must stay in sync:
+1. **Bump the version** in the places that must stay in sync:
    - `package.json` → `"version"`
-   - `src/main.ts` → `MANIFEST.version` (this is what Firebot shows)
-   - `src/main.test.ts` → the `manifest.version` assertion (the manifest test pins it)
+   - `package-lock.json` → both `"version"` fields at the top (or run `npm install` after editing
+     `package.json`)
+   - `src/main.ts` → `manifest.version` on the plugin (this is what Firebot shows)
+   - `src/main.test.ts` → the `manifest.version` assertions (the tests pin it)
 
 2. **Update `CHANGELOG.md`**: move the `[Unreleased]` items under a new
    `## [X.Y.Z] - YYYY-MM-DD` heading, and add the matching link references at the bottom.
@@ -25,6 +27,11 @@ published automatically by GitHub Actions when you push a **`v*` tag** — the
 
 4. The release workflow runs on the tag and publishes the release with both artifacts. Release notes
    are auto-generated from the commits since the previous tag.
+
+5. **Community plugin listing:** download `firebot-stream-end-credits.js` *from the published
+   release* and take its hash (`shasum -a 256 firebot-stream-end-credits.js`). Put that in the
+   community manifest's `sha256`, with the new `version`, `downloadUrl` and `releaseDate`. (Local and
+   CI builds have matched so far, but the listing must use the hash of the file people download.)
 
 ## Notes
 

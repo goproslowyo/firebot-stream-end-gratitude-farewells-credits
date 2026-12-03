@@ -1,4 +1,4 @@
-import type { Firebot } from "@crowbartools/firebot-custom-scripts-types";
+import type { EffectType } from "@crowbartools/firebot-types";
 import type { CreditStore } from "../credits/store";
 import type { CreditsServer } from "../server/server";
 import { buildCreditsModel } from "../view/model";
@@ -36,18 +36,20 @@ export function renderCreditsHtml(
 export function buildGenerateCreditsEffect(
   store: CreditStore,
   server: CreditsServer,
-): Firebot.EffectType<GenerateCreditsModel> {
+): EffectType<GenerateCreditsModel> {
   return {
     definition: {
       id: GENERATE_CREDITS_EFFECT_ID,
       name: "Stream Credits: Generate Credits",
-      description: "Render the credits view and output a URL to set as your OBS browser source.",
+      description:
+        "Build the credits page from everyone collected so far, and output its address for your OBS browser source.",
       icon: "fad fa-scroll",
       categories: ["scripting"],
       outputs: [
         {
           label: "Credits URL",
-          description: "URL of the generated credits view; set this as your OBS browser source.",
+          description:
+            "Address of the credits page just built; set it as your OBS browser source URL.",
           defaultName: "creditsUrl",
         },
       ],
