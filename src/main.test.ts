@@ -116,7 +116,7 @@ beforeEach(() => {
 describe("plugin manifest", () => {
   it("reports name and version", () => {
     expect(plugin.manifest.name).toBe("Stream-End Gratitude, Farewells & Credits");
-    expect(plugin.manifest.version).toBe("0.6.0");
+    expect(plugin.manifest.version).toBe("0.7.0");
   });
 
   it("requires Firebot 5.67, the first release with the plugin API", () => {
@@ -142,6 +142,7 @@ describe("plugin parameters", () => {
       "titleTagline",
       "scrollPxPerSecond",
       "slideSeconds",
+      "keepRolling",
       "neverThank",
       "webServerHost",
       "customCss",
@@ -217,7 +218,7 @@ describe("plugin.onLoad", () => {
 
     expect(mockedFirebot.logger.info).toHaveBeenCalledWith(
       expect.stringContaining(
-        `v0.6.0 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
+        `v0.7.0 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
       ),
     );
   });
@@ -275,6 +276,35 @@ describe("plugin.onLoad", () => {
     expect(result.outputs.creditsUrl).toContain("http://192.168.7.7:7472/plugins/");
     expect(view.body).toContain('data-scroll-speed="60"');
     expect(view.body).toContain('data-slide-seconds="5"');
+  });
+});
+
+describe("keep the credits rolling", () => {
+  async function viewBody(): Promise<string> {
+    const result = (await getEffect(GENERATE_CREDITS_EFFECT_ID).onTriggerEvent({ effect: {} })) as {
+      outputs: { creditsUrl: string };
+    };
+    const id = result.outputs.creditsUrl.split("/").slice(-2)[0];
+    const view = await serve(`:${GENERATION_ID_PARAM}/view`, {
+      params: { [GENERATION_ID_PARAM]: id },
+    });
+    return view.body as string;
+  }
+
+  it("is off by default, so the credits end and Credits Ended fires as before", async () => {
+    expect(param("keepRolling").default).toBe(false);
+    load();
+    expect(await viewBody()).toContain('data-loop="false"');
+  });
+
+  it("turned on, tells the credits page to go round again", async () => {
+    load({ keepRolling: true });
+    expect(await viewBody()).toContain('data-loop="true"');
+  });
+
+  it("treats a null carried over from a migrated config as off", async () => {
+    load({ keepRolling: null });
+    expect(await viewBody()).toContain('data-loop="false"');
   });
 });
 

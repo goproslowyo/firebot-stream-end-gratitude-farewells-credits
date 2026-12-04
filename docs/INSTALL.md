@@ -108,11 +108,12 @@ the next time the credits roll.
 
 | Setting | What it does |
 |---|---|
-| **Theme** | The look of the credits. There are 38 — see them all in the [theme gallery](../THEMES.md). **🎲 Random / Shuffle** picks a different one every time. |
+| **Theme** | The look of the credits. There are 40 — see them all in the [theme gallery](../THEMES.md). **🎲 Random / Shuffle** picks a different one every time. |
 | **Credits Title** | The big title on the opening card, usually your channel name. Blank shows "Tonight's Stream". |
 | **Credits Tagline** | The small line under the title. Blank shows "Filmed before a live audience". |
 | **Scroll Speed** | How fast the credits move. `60` is comfortable; lower is slower. |
 | **Seconds Per Slide** | Only for slideshow style (see below). |
+| **Keep the Credits Rolling** | Off: the credits roll once, then OBS goes to your "after" scene. On: they start again from the top when they finish, so they can stay up as your end screen — OBS stays on them until you change scene yourself. |
 | **Never Thank These People** | Names to leave out of the credits and the Discord thank-you — usually chat bots. Common bots are already listed; add your own (commas or one per line). Takes effect straight away, even for people already collected. |
 | **Web Server Host** | Leave blank. |
 | **Custom CSS** | Leave blank unless you know CSS. |

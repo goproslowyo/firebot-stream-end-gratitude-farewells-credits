@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
+### Added
+
+- **Two new themes: Spectrum Stage and Spectrum Panel** (40 themes now). A neon rainbow
+  stream-pack look with its colours measured from the pack: a rainbow wheel frame, a magenta corner
+  wedge, pulsing rainbow rings, faceted black shards, a magenta floor glow, light shafts and
+  embers. Headings use the pack's blue → magenta → orange → yellow gradient, with a glow in their
+  own colours. **Spectrum Stage** fills the screen with the scene and rolls the credits up the
+  middle. **Spectrum Panel** puts a big `THANKS FOR / WATCHING` on the left and scrolls the credits
+  in a rainbow-framed panel on the right, so it works as an end screen.
+- **Keep the Credits Rolling.** A new setting (off by default). When it's on, the credits start
+  again from the top when they finish — scroll and slideshow alike — so they can stay up as your
+  end screen. While it's on, Credits Ended doesn't fire, so Firebot won't switch OBS to your
+  "after the credits" scene; change scene yourself when you're done.
+
+### Changed
+
+- Credit headings and intro/outro titles carry their text in a `data-text` attribute too, so
+  themes (and Custom CSS) can draw a copy of the title behind it, e.g. for a glow.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added
@@ -134,7 +155,8 @@ First public release.
 - End-user **install guide** (`docs/INSTALL.md`) and GitHub Actions for **CI** and **tagged
   releases** (which attach the bundled `.js` and the `.firebotsetup`).
 
-[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.3.0...v0.4.0

@@ -19,6 +19,8 @@ import { VARIANT as spaceCrawl } from "./space-crawl";
 import { VARIANT as synthwave } from "./synthwave";
 import { VARIANT as techno } from "./techno";
 import { VARIANT as ufo } from "./ufo";
+import { VARIANT as spectrumPanel } from "./spectrum-panel";
+import { VARIANT as spectrumStage } from "./spectrum-stage";
 import type { ThemeVariant } from "./variant";
 import { VARIANT as vhs } from "./vhs";
 import { VARIANT as fighter } from "./fighter";
@@ -46,6 +48,9 @@ export type { ThemeVariant } from "./variant";
 
 export const VARIANTS: ReadonlyArray<ThemeVariant> = [
   { key: "base", name: "Classic Film (ship default)", css: "" },
+  // Spectrum: the neon rainbow stream-pack match (scene in spectrum-scene.ts).
+  spectrumStage,
+  spectrumPanel,
   synthwave,
   crtTerminal,
   arcade,

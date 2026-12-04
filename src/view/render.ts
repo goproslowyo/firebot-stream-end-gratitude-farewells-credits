@@ -24,6 +24,11 @@ export interface Timing {
   scrollPxPerSecond?: number;
   /** Dwell per slide for **slideshow** mode, in seconds. */
   slideSeconds?: number;
+  /**
+   * **Keep rolling**: start again from the top when the credits finish, instead of ending. The
+   * view never signals completion, so Credits Ended doesn't fire and the scene stays put.
+   */
+  loop?: boolean;
 }
 
 export interface RenderOptions {
@@ -62,8 +67,11 @@ function clampNumber(value: unknown, min: number, max: number, fallback: number)
 export function normalizeTiming(timing: Timing = {}): {
   scrollPxPerSecond: number;
   slideSeconds: number;
+  loop: boolean;
 } {
   return {
+    // Only a real `true` turns it on: a migrated config can carry null across.
+    loop: timing.loop === true,
     scrollPxPerSecond: clampNumber(
       timing.scrollPxPerSecond,
       SCROLL_PX_MIN,
@@ -111,7 +119,10 @@ function renderCredit(credit: Credit): string {
 
 function renderBlockInner(block: CreditsBlock): string {
   const items = block.credits.map(renderCredit).join("");
-  return `<h2 class="credits-block__title">${escapeHtml(block.title)}</h2>
+  // data-text repeats the title so a theme can draw a copy of it (a blurred glow in the text's own
+  // colours, which a single-colour drop-shadow can't do).
+  const title = escapeHtml(block.title);
+  return `<h2 class="credits-block__title" data-text="${title}">${title}</h2>
         <ul class="credits-block__list">${items}</ul>`;
 }
 
@@ -120,14 +131,14 @@ function introCardInner(title: FilmTitle): string {
   const studio = escapeHtml(title.studio?.trim() || DEFAULT_STUDIO);
   const tagline = escapeHtml(title.tagline?.trim() || DEFAULT_TAGLINE);
   return `<div class="flourish__badge">${escapeHtml(INTRO_BADGE)}</div>
-        <h1 class="flourish__title">${studio}</h1>
+        <h1 class="flourish__title" data-text="${studio}">${studio}</h1>
         <p class="flourish__tagline">${tagline}</p>
         <div class="flourish__rating">${escapeHtml(INTRO_RATING)}</div>`;
 }
 
 /** Decorative "The End" outro card. */
 function outroCardInner(): string {
-  return `<h1 class="flourish__title">${escapeHtml(OUTRO_TITLE)}</h1>
+  return `<h1 class="flourish__title" data-text="${escapeHtml(OUTRO_TITLE)}">${escapeHtml(OUTRO_TITLE)}</h1>
         <p class="flourish__tagline">${escapeHtml(OUTRO_TAGLINE)}</p>`;
 }
 
@@ -172,6 +183,8 @@ const VIEW_SCRIPT = `(function () {
   // Timing is set via script params and emitted as data-* attributes; fall back defensively in case
   // an attribute is somehow missing (the render layer already clamps to sane bounds).
   var slideSeconds = parseFloat(document.body.getAttribute("data-slide-seconds")) || 5;
+  // Keep rolling: go round again instead of finishing (and never signal completion).
+  var loop = document.body.getAttribute("data-loop") === "true";
   if (mode === "slideshow") {
     var slides = Array.prototype.slice.call(document.querySelectorAll(".credits-slide"));
     if (!slides.length) {
@@ -183,6 +196,9 @@ const VIEW_SCRIPT = `(function () {
     var timer = setInterval(function () {
       slides[i].classList.remove("is-active");
       i += 1;
+      if (i >= slides.length && loop) {
+        i = 0;
+      }
       if (i >= slides.length) {
         clearInterval(timer);
         signalComplete();
@@ -214,6 +230,10 @@ const VIEW_SCRIPT = `(function () {
     roll.style.transform = "translate3d(0," + -y + "px,0)";
     if (progress < 1) {
       requestAnimationFrame(frame);
+    } else if (loop) {
+      // Back to the bottom of the screen and up again.
+      start = null;
+      requestAnimationFrame(frame);
     } else {
       signalComplete();
     }
@@ -242,7 +262,7 @@ export function renderCreditsView(model: CreditsModel, options: RenderOptions = 
     <title>Credits</title>
     <link rel="stylesheet" href="${THEME_CSS_HREF}" />
   </head>
-  <body data-mode="${mode}" data-scroll-speed="${timing.scrollPxPerSecond}" data-slide-seconds="${timing.slideSeconds}">
+  <body data-mode="${mode}" data-scroll-speed="${timing.scrollPxPerSecond}" data-slide-seconds="${timing.slideSeconds}" data-loop="${timing.loop}">
     ${body}
     <script>
       ${VIEW_SCRIPT}

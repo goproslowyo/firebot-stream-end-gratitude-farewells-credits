@@ -36,6 +36,8 @@ const SHIP_NAMES: Record<string, string> = {
   speedrun: "Personal Best",
   voxel: "Blocklight",
   esports: "Grand Finals",
+  "spectrum-stage": "Spectrum Stage",
+  "spectrum-panel": "Spectrum Panel",
   grandprix: "Chequered Flag",
   "space-crawl": "Space Crawl",
   ufo: "Close Encounter",

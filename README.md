@@ -6,7 +6,7 @@ you're live.
 
 - **Automatic.** Firebot gathers the names during your stream and rolls the credits when you raid
   out. When they finish, OBS switches to the scene you choose.
-- **38 built-in looks**, from a classic film crawl to synthwave, arcade and space themes — or
+- **40 built-in looks**, from a classic film crawl to synthwave, arcade and space themes — or
   **🎲 Random** for a different one every stream. See them all in **[THEMES.md](THEMES.md)**.
 - **Optional extras:** a thank-you post to your Discord and a goodbye message on screen.
 - Works with Firebot and OBS on **one computer** (the usual setup) or on **two**.

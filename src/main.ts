@@ -22,6 +22,7 @@ type Params = {
   titleTagline: string;
   scrollPxPerSecond: number;
   slideSeconds: number;
+  keepRolling: boolean;
   neverThank: string;
 };
 
@@ -68,6 +69,7 @@ function applyParameters(parameters: Partial<Params>): void {
   creditsServer.setTiming({
     scrollPxPerSecond: parameters.scrollPxPerSecond,
     slideSeconds: parameters.slideSeconds,
+    loop: parameters.keepRolling === true,
   });
   creditStore.setNeverThank(parseNeverThank(parameters.neverThank));
 }
@@ -78,7 +80,7 @@ const plugin: Plugin<Params> = {
     description:
       "Rolling end-credits served over Firebot's web server, plus a Discord gratitude summary.",
     author: "goproslowyo",
-    version: "0.6.0",
+    version: "0.7.0",
     repo: "https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits",
     // The plugin API this file is written against first shipped in Firebot 5.67.
     minimumFirebotVersion: { major: 5, minor: 67 },
@@ -133,6 +135,15 @@ const plugin: Plugin<Params> = {
       description:
         "Only for slideshow style (chosen on the Generate Credits effect): how long each slide stays up.",
       tip: "1 to 120 seconds. Ignored when the credits scroll.",
+    },
+    {
+      name: "keepRolling",
+      type: "boolean",
+      title: "Keep the Credits Rolling",
+      default: false,
+      description:
+        "When the credits finish, start them again from the top instead of ending — so they can stay up as your end screen.",
+      tip: "While this is on, OBS stays on the credits scene: Firebot won't switch to your 'after the credits' scene. Change scene yourself when you're done.",
     },
     {
       name: "neverThank",

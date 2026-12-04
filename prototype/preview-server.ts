@@ -84,6 +84,8 @@ function renderPage(url: URL): string {
     timing: {
       scrollPxPerSecond: Number.isFinite(speed) && speed > 0 ? speed : undefined,
       slideSeconds: Number.isFinite(slide) && slide > 0 ? slide : undefined,
+      // ?loop=1 — Keep the Credits Rolling.
+      loop: url.searchParams.get("loop") === "1",
     },
   });
 

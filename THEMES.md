@@ -1,6 +1,6 @@
 # Credits Themes
 
-The stream-end credits view ships with **38 built-in themes** plus a **🎲 Random / Shuffle**
+The stream-end credits view ships with **40 built-in themes** plus a **🎲 Random / Shuffle**
 option. Pick one from the **Theme** dropdown in the plugin's settings (Firebot ▸ Settings ▸
 Plugins & Scripts ▸ Configure) — no rebuilding. **Classic Film** is the default; **🎲 Random / Shuffle**
 rolls a different theme every time you generate credits. Your **Custom CSS** is layered on top of
@@ -41,6 +41,8 @@ skim the index, then jump to any theme for the pair. Row and finale treatments v
 | <a href="#personal-best"><img src="docs/themes/speedrun.webp" width="150" alt="Personal Best"></a> | **[Personal Best](#personal-best)**<br><sub>GAMING</sub> | A speedrunner's split timer: dark timer UI, blocks as split segments with green/gold/red deltas, a big monospace timer, a `WORLD RECORD` finale. |
 | <a href="#blocklight"><img src="docs/themes/voxel.webp" width="150" alt="Blocklight"></a> | **[Blocklight](#blocklight)**<br><sub>GAMING</sub> | A blocky-world dusk: big pixel clouds, floating light-catching cubes, a chunky terrain silhouette, an XP bar under titles, a heart/armor HUD, `x64`-style amounts. |
 | <a href="#grand-finals"><img src="docs/themes/esports.webp" width="150" alt="Grand Finals"></a> | **[Grand Finals](#grand-finals)**<br><sub>GAMING</sub> | An esports grand-final overlay: a championship-gold title, a jumbotron champion crest over a floodlit crowd firing camera flashes, a pulsing `LIVE` dot, glossy angular lower-thirds, team-tag rows and an `MVP` finale. |
+| <a href="#spectrum-stage"><img src="docs/themes/spectrum-stage.webp" width="150" alt="Spectrum Stage"></a> | **[Spectrum Stage](#spectrum-stage)**<br><sub>GAMING</sub> | A neon rainbow stream-pack scene, full screen: a rainbow wheel frame, a magenta corner wedge, four rainbow rings pulsing in the corners, faceted black shards, a magenta floor glow, light shafts and drifting embers. Rainbow-gradient headings, white names, yellow amounts. |
+| <a href="#spectrum-panel"><img src="docs/themes/spectrum-panel.webp" width="150" alt="Spectrum Panel"></a> | **[Spectrum Panel](#spectrum-panel)**<br><sub>GAMING</sub> | The same neon rainbow scene as a split screen: a big glowing `THANKS FOR / WATCHING` on the left, and the credits scrolling in a rainbow-framed panel on the right. Doubles as an end screen. |
 | <a href="#chequered-flag"><img src="docs/themes/grandprix.webp" width="150" alt="Chequered Flag"></a> | **[Chequered Flag](#chequered-flag)**<br><sub>GAMING</sub> | A night-race world feed: a timing tower (position, name, gap), a floodlit grandstand, a marshal waving the chequered flag as a spin-blurred car streaks the pit straight, a second car on the far straight, `CHEQUERED FLAG — P1` finale. |
 | <a href="#capture-the-flag"><img src="docs/themes/pwned.webp" width="150" alt="Capture the Flag"></a> | **[Capture the Flag](#capture-the-flag)**<br><sub>CYBER & CTF</sub> | A hacker's IDE: syntax-highlighted terminal, every name wrapped as `flag{Username}`, section titles as shell commands, points like `[500 pts]`, a `root shell acquired` raid alert. |
 | <a href="#netrunner"><img src="docs/themes/netrunner.webp" width="150" alt="Netrunner"></a> | **[Netrunner](#netrunner)**<br><sub>CYBER & CTF</sub> | A holographic AR HUD over a neon city: neon vertical signage and rain-slick street reflections behind glassmorphic panels, angular corner brackets, teal/magenta duotone, an oscilloscope data card, an `INTRUSION DETECTED` finale. |
@@ -209,6 +211,18 @@ A blocky-world dusk: big pixel clouds, floating light-catching cubes, a chunky t
 
 An esports broadcast overlay: a championship-gold title, glossy angular lower-thirds, a jumbotron champion crest above a floodlit arena crowd popping camera flashes, a pulsing `LIVE` dot, hex accents, a scoreline, team-tag rows and an `MVP` finale.
 *Palette: navy + electric blue/white + gold · condensed sans · broadcast package.*
+
+### Spectrum Stage
+<img src="docs/themes/spectrum-stage.webp" alt="Spectrum Stage — intro" width="49%"><img src="docs/themes/spectrum-stage-outro.webp" alt="Spectrum Stage — outro" width="49%">
+
+A neon rainbow stream-pack scene, full screen. A rainbow wheel frames the screen with a magenta wedge in the corner. Four rainbow rings pulse in the corners, faceted black shards shift behind them, and a magenta glow breathes along the floor. Light shafts sweep across and embers drift up. The credits crawl up the middle as a clean list: headings in a blue → magenta → orange → yellow gradient with a glow in their own colours, white names and yellow amounts.
+*Palette: #080808 black + full rainbow wheel + magenta #ab0485 · Exo 2 italic + Michroma + Oswald · pulsing rings.*
+
+### Spectrum Panel
+<img src="docs/themes/spectrum-panel.webp" alt="Spectrum Panel — intro" width="49%"><img src="docs/themes/spectrum-panel-outro.webp" alt="Spectrum Panel — outro" width="49%">
+
+The Spectrum scene as a split screen. A big `WATCHING` in the rainbow gradient, glowing in its own colours, sits under a small white `THANKS FOR` on the left. The credits scroll inside a rainbow-framed black panel on the right. Pair it with **Keep the Credits Rolling** to leave it up as your end screen.
+*Palette: #080808 black + full rainbow wheel + magenta #ab0485 · Exo 2 italic + Michroma + Oswald · framed panel.*
 
 ### Chequered Flag
 <img src="docs/themes/grandprix.webp" alt="Chequered Flag — intro" width="49%"><img src="docs/themes/grandprix-outro.webp" alt="Chequered Flag — outro" width="49%">
