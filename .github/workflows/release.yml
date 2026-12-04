@@ -16,12 +16,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, for the compare link
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The release notes are this version's section of CHANGELOG.md (between its heading and the
+      # next one), plus a link to the full diff. Edit the wording on GitHub afterwards if you like.
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "CHANGELOG.md has no section for $version" >&2
+            exit 1
+          fi
+          previous=$(git tag --sort=-v:refname | grep -A1 -x "$GITHUB_REF_NAME" | sed -n 2p)
+          if [ -n "$previous" ]; then
+            printf '\n**Full changelog:** %s/%s/compare/%s...%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous" "$GITHUB_REF_NAME" >> release-notes.md
+          fi
       - name: Publish release with both artifacts
         uses: softprops/action-gh-release@v2
         with:
@@ -29,4 +49,4 @@ jobs:
             dist/firebot-stream-end-credits.js
             presets/stream-end-sequence.firebotsetup
           fail_on_unmatched_files: true
-          generate_release_notes: true
+          body_path: release-notes.md

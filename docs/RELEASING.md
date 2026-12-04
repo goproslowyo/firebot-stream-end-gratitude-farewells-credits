@@ -25,8 +25,11 @@ published automatically by GitHub Actions when you push a **`v*` tag** — the
    git push origin main --tags
    ```
 
-4. The release workflow runs on the tag and publishes the release with both artifacts. Release notes
-   are auto-generated from the commits since the previous tag.
+4. The release workflow runs on the tag and publishes the release with both artifacts. The release
+   notes are that version's `CHANGELOG.md` section plus a compare link (the run fails if the section
+   is missing). Afterwards, give the release a short title on GitHub (`vX.Y.Z — what's new`) and
+   tidy the notes for streamers if you like: a one-line summary, **💥 Breaking changes** first,
+   then ✨ New / 🔧 Changed / 🐛 Fixed, and **⬆️ Upgrading** steps.
 
 5. **Community plugin listing:** download `firebot-stream-end-credits.js` *from the published
    release* and take its hash (`shasum -a 256 firebot-stream-end-credits.js`). Put that in the
@@ -37,6 +40,5 @@ published automatically by GitHub Actions when you push a **`v*` tag** — the
 
 - The `version` inside `stream-end-sequence.firebotsetup` is Firebot's **setup-format** version, not
   this project's version — leave it alone.
-- Commit messages use conventional prefixes (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`) so the
-  auto-generated release notes read cleanly.
+- Commit messages use conventional prefixes (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`).
 - The CI workflow (`ci.yml`) runs typecheck, tests, lint, and build on every PR and push to `main`.
