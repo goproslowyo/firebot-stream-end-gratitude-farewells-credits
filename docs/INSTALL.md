@@ -49,7 +49,8 @@ It now shows under **Installed Plugins**. You don't need to change any of its se
    - **Width** and **Height:** your stream size (usually `1920` and `1080`)
    - Tick **Shutdown source when not visible**
    - Tick **Refresh browser when scene becomes active**
-   - Leave the URL as it is — Firebot fills it in each time.
+   - Leave the URL as it is. Firebot fills it in each time the credits roll, so until your first
+     test it can look empty or wrong — that's normal.
 4. Click **OK**.
 
 > **Want sound during the credits?** If your music or microphone are sources inside your other
@@ -89,7 +90,8 @@ like — it never posts anywhere.
 ## You're done — here's what happens on stream
 
 - **While you're live**, Firebot quietly collects everyone to thank: new followers, subs, gift subs,
-  cheers, raids, watch streaks, and your mods and VIPs (the first time they chat).
+  cheers, raids, watch streaks, and your mods and VIPs (the first time they chat). Common chat bots
+  like StreamElements and Nightbot are left out — see **Never Thank These People** below.
 - **When you raid someone at the end of your stream**, the credits roll automatically.
 - **When the credits finish**, OBS switches to the scene you chose.
 - **When your next stream starts**, the list starts fresh.
@@ -111,6 +113,7 @@ the next time the credits roll.
 | **Credits Tagline** | The small line under the title. Blank shows "Filmed before a live audience". |
 | **Scroll Speed** | How fast the credits move. `60` is comfortable; lower is slower. |
 | **Seconds Per Slide** | Only for slideshow style (see below). |
+| **Never Thank These People** | Names to leave out of the credits and the Discord thank-you — usually chat bots. Common bots are already listed; add your own (commas or one per line). Takes effect straight away, even for people already collected. |
 | **Web Server Host** | Leave blank. |
 | **Custom CSS** | Leave blank unless you know CSS. |
 
@@ -187,6 +190,7 @@ Good to know:
 | **OBS switches, but the credits are blank** | The Browser source must be named exactly `Credits` and be inside the credits scene (step 3). On two computers, do the browser check in [OBS on a different computer](#obs-on-a-different-computer). |
 | **The credits start halfway through, or it switches back too early** | Tick **Shutdown source when not visible** on the `Credits` Browser source (step 3). |
 | **It never switches back after the credits** | The "scene to show after" name doesn't match OBS. Fix it in **Events ▸ Stream Credits ▸ Return to scene when credits end**. |
+| **A bot shows up in the credits** | Add its Twitch name to **Never Thank These People** (see [Make it yours](#make-it-yours)). It disappears straight away, no restart needed. |
 | **Nobody shows up in the credits** | In **Events**, make sure the **Stream Credits** set is switched on. Only things that happen while Firebot is running and connected are collected. |
 | **The plugin's effects are missing in Firebot** | You need Firebot **5.67 or newer**, with plugins enabled (step 2). |
 | **A test posted to Discord** | You ran **Stream End Sequence** with the Discord extra on. Use **Stream End Sequence (OFFLINE Test)** for testing. |

@@ -1,6 +1,6 @@
 {
   "name": "firebot-stream-end-gratitude-farewells-credits",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Firebot plugin: stream-end rolling credits, farewell, and a Discord gratitude summary.",
   "license": "GPL-3.0",
   "author": "goproslowyo <goproslowyo@users.noreply.github.com>",

@@ -116,7 +116,7 @@ beforeEach(() => {
 describe("plugin manifest", () => {
   it("reports name and version", () => {
     expect(plugin.manifest.name).toBe("Stream-End Gratitude, Farewells & Credits");
-    expect(plugin.manifest.version).toBe("0.5.0");
+    expect(plugin.manifest.version).toBe("0.6.0");
   });
 
   it("requires Firebot 5.67, the first release with the plugin API", () => {
@@ -142,6 +142,7 @@ describe("plugin parameters", () => {
       "titleTagline",
       "scrollPxPerSecond",
       "slideSeconds",
+      "neverThank",
       "webServerHost",
       "customCss",
     ]);
@@ -216,7 +217,7 @@ describe("plugin.onLoad", () => {
 
     expect(mockedFirebot.logger.info).toHaveBeenCalledWith(
       expect.stringContaining(
-        `v0.5.0 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
+        `v0.6.0 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
       ),
     );
   });
@@ -274,6 +275,50 @@ describe("plugin.onLoad", () => {
     expect(result.outputs.creditsUrl).toContain("http://192.168.7.7:7472/plugins/");
     expect(view.body).toContain('data-scroll-speed="60"');
     expect(view.body).toContain('data-slide-seconds="5"');
+  });
+});
+
+describe("never-thank list", () => {
+  async function addMods(...names: string[]): Promise<void> {
+    for (const username of names) {
+      await getEffect(REGISTER_MANUAL_EFFECT_ID).onTriggerEvent({
+        effect: { creditType: "mod", username },
+      });
+    }
+  }
+
+  it("leaves common bots out by default", async () => {
+    load();
+    await addMods("Sery_Bot", "StreamElements", "alice");
+
+    const view = (await serve(STATIC_VIEW_ROUTE)).body;
+    expect(view).toContain("alice");
+    expect(view).not.toContain("Sery_Bot");
+    expect(view).not.toContain("StreamElements");
+  });
+
+  it("hides people already collected when the list is changed mid-stream", async () => {
+    load({ neverThank: "" });
+    await addMods("MyOwnBot", "alice");
+    expect((await serve(STATIC_VIEW_ROUTE)).body).toContain("MyOwnBot");
+
+    plugin.onParameterUpdate?.(context({ neverThank: "myownbot" }));
+
+    const view = (await serve(STATIC_VIEW_ROUTE)).body;
+    expect(view).not.toContain("MyOwnBot");
+    expect(view).toContain("alice");
+  });
+
+  it("also leaves them out of the gratitude summary", async () => {
+    load({ neverThank: "nightbot" });
+    await addMods("Nightbot", "alice");
+
+    const variable = plugin.registers?.variables?.[0] as unknown as {
+      evaluator: (trigger: unknown, ...args: unknown[]) => string;
+    };
+    const summary = variable.evaluator({}, "names");
+    expect(summary).toContain("alice");
+    expect(summary).not.toContain("Nightbot");
   });
 });
 

@@ -1,4 +1,5 @@
 import firebot, { type Plugin } from "@crowbartools/firebot-types";
+import { DEFAULT_NEVER_THANK, parseNeverThank } from "./credits/never-thank";
 import { CreditStore } from "./credits/store";
 import { buildEffects } from "./effects";
 import { renderCreditsHtml } from "./effects/generate-credits";
@@ -21,6 +22,7 @@ type Params = {
   titleTagline: string;
   scrollPxPerSecond: number;
   slideSeconds: number;
+  neverThank: string;
 };
 
 const LOG_PREFIX = "[stream-end-credits]";
@@ -67,6 +69,7 @@ function applyParameters(parameters: Partial<Params>): void {
     scrollPxPerSecond: parameters.scrollPxPerSecond,
     slideSeconds: parameters.slideSeconds,
   });
+  creditStore.setNeverThank(parseNeverThank(parameters.neverThank));
 }
 
 const plugin: Plugin<Params> = {
@@ -75,7 +78,7 @@ const plugin: Plugin<Params> = {
     description:
       "Rolling end-credits served over Firebot's web server, plus a Discord gratitude summary.",
     author: "goproslowyo",
-    version: "0.5.0",
+    version: "0.6.0",
     repo: "https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits",
     // The plugin API this file is written against first shipped in Firebot 5.67.
     minimumFirebotVersion: { major: 5, minor: 67 },
@@ -130,6 +133,16 @@ const plugin: Plugin<Params> = {
       description:
         "Only for slideshow style (chosen on the Generate Credits effect): how long each slide stays up.",
       tip: "1 to 120 seconds. Ignored when the credits scroll.",
+    },
+    {
+      name: "neverThank",
+      type: "string",
+      useTextArea: true,
+      title: "Never Thank These People",
+      default: DEFAULT_NEVER_THANK,
+      description:
+        "Twitch names to leave out of the credits and the Discord thank-you — usually chat bots. Common bots are already listed.",
+      tip: "Separate names with commas or put one per line. Add your own bots; delete any you do want thanked. Takes effect straight away, even for people already collected this stream.",
       showBottomHr: true,
     },
     {

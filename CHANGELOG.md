@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- **Never Thank These People.** A new setting listing Twitch names to leave out of the credits and
+  the `$gratitudeSummary` thank-you. Chat bots are usually mods, so they were being thanked as soon
+  as they said anything. It comes pre-filled with common bots (StreamElements, Nightbot, Moobot,
+  Sery_Bot, Fossabot, Streamlabs, RaidPal and others); add your own or remove any you do want
+  thanked. Changes apply straight away, even to people already collected this stream. Upgrading
+  needs only the new plugin file — no setup re-import.
+
+### Changed
+
+- Install guide: says that the `Credits` Browser source's URL stays empty until the credits first
+  roll, and how to remove a bot from the credits.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
@@ -118,7 +134,8 @@ First public release.
 - End-user **install guide** (`docs/INSTALL.md`) and GitHub Actions for **CI** and **tagged
   releases** (which attach the bundled `.js` and the `.firebotsetup`).
 
-[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.2.0...v0.3.0

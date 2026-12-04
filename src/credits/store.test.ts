@@ -46,4 +46,21 @@ describe("CreditStore", () => {
     snap.push({ type: "follow", username: "intruder" });
     expect(store.snapshot()).toHaveLength(1);
   });
+
+  it("leaves out names on the never-thank list, whatever their case", () => {
+    const store = new CreditStore();
+    store.setNeverThank(new Set(["sery_bot"]));
+    store.addCredit({ type: "mod", username: "Sery_Bot" });
+    store.addCredit({ type: "mod", username: "alice" });
+    expect(store.snapshot()).toEqual([{ type: "mod", username: "alice" }]);
+  });
+
+  it("applies a changed list to people already collected", () => {
+    const store = new CreditStore();
+    store.addCredit({ type: "mod", username: "StreamElements" });
+    store.setNeverThank(new Set(["streamelements"]));
+    expect(store.snapshot()).toEqual([]);
+    store.setNeverThank(new Set());
+    expect(store.snapshot()).toEqual([{ type: "mod", username: "StreamElements" }]);
+  });
 });
