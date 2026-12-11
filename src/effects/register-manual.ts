@@ -1,6 +1,7 @@
 import type { EffectType } from "@crowbartools/firebot-types";
 import { toAmount, toUsername } from "../credits/coerce";
 import type { CreditStore } from "../credits/store";
+import { type Log, noLog } from "../log";
 
 export const REGISTER_MANUAL_EFFECT_ID = "stream-end-credits:register-manual";
 
@@ -15,7 +16,10 @@ interface RegisterManualModel {
  * optional amount. The credit type may be a built-in or a user-defined **custom credit type** (any
  * label), which then renders as its own titled block.
  */
-export function buildRegisterManualEffect(store: CreditStore): EffectType<RegisterManualModel> {
+export function buildRegisterManualEffect(
+  store: CreditStore,
+  log: Log = noLog,
+): EffectType<RegisterManualModel> {
   return {
     definition: {
       id: REGISTER_MANUAL_EFFECT_ID,
@@ -38,6 +42,9 @@ export function buildRegisterManualEffect(store: CreditStore): EffectType<Regist
       const username = toUsername(effect.username);
       const type = typeof effect.creditType === "string" ? effect.creditType.trim() : "";
       if (!username || !type) {
+        log(
+          `Register Event (Manual): ${!type ? "no Credit Type" : `no Username for ${type}`}, nothing credited`,
+        );
         return true;
       }
       const amount = toAmount(effect.amount);

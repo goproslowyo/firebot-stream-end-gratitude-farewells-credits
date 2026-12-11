@@ -6,6 +6,39 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-11
+
+### Fixed
+
+- **The Discord post never gets cut off.** Discord allows 2000 characters per message, and Firebot
+  chops anything longer, which could lose the last lines (the raids!) on a busy stream, especially
+  with `$gratitudeSummary[discord, all]`. The post now names fewer people per line when it has to
+  ("…and 12 more"), so every line always makes it in.
+
+### Added
+
+- **The plugin writes what it does to Firebot's log**, one short line each: every person credited
+  (with the running total for repeat tips or cheers), names left out by Never Thank These People,
+  events it couldn't find a name in (with the event's field names, never their values), clears,
+  each roll of the credits and each Discord post. Firebot starts a new log file every day and keeps
+  a week. Find it under **File ▸ Open Logs Folder** and search for `stream-end-credits`.
+
+### Changed
+
+- **Clearer update instructions.** The guide now has its own **Updating to a new version** section:
+  replace the file and restart Firebot. Using *Install From File* to update adds another copy of
+  the plugin each time, and Firebot keeps running the old version until it restarts.
+
+### Upgrading from 0.8.0
+
+1. Download **firebot-stream-end-credits.js**. In Firebot: **File ▸ Open Data Folder** (on a Mac:
+   the **Firebot** menu), open the `scripts` folder, and replace the old file with it.
+2. **Quit Firebot completely and reopen it.**
+3. If Plugin Manager shows the plugin more than once, keep the **top** one, delete the others
+   (**⋮ ▸ Delete**), and restart Firebot once more.
+
+No need to re-import the setup.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added
@@ -191,7 +224,8 @@ First public release.
 - End-user **install guide** (`docs/INSTALL.md`) and GitHub Actions for **CI** and **tagged
   releases** (which attach the bundled `.js` and the `.firebotsetup`).
 
-[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.5.0...v0.6.0

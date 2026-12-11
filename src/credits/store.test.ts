@@ -80,4 +80,22 @@ describe("CreditStore", () => {
     store.addCredit({ type: "tip", username: "a", amount: 5, moneyFormat: "$#" });
     expect(store.snapshot()).toEqual([{ type: "tip", username: "a", amount: 15 }]);
   });
+
+  it("logs each credit, a name it will leave out, and a clear — one line each", () => {
+    const lines: string[] = [];
+    const store = new CreditStore((line) => lines.push(line));
+    store.setNeverThank(new Set(["nightbot"]));
+    store.addCredit({ type: "tip", username: "Skittle", amount: 5, moneyFormat: "$#" });
+    store.addCredit({ type: "tip", username: "skittle", amount: 2.5, moneyFormat: "$#" });
+    store.addCredit({ type: "follow", username: "alice" });
+    store.addCredit({ type: "mod", username: "Nightbot" });
+    store.clear();
+    expect(lines).toEqual([
+      "credited tip: Skittle $5.00",
+      "credited tip: skittle $2.50 (total $7.50)",
+      "credited follow: alice",
+      "left out mod: Nightbot (on Never Thank These People)",
+      "cleared 3 credits",
+    ]);
+  });
 });

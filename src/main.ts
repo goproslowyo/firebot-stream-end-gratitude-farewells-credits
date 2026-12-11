@@ -35,8 +35,16 @@ const THEMES_URL =
 /** This computer's most likely LAN address, shown beside the (blank = automatic) host setting. */
 const DETECTED_LAN_IP = detectLanIp();
 
+/**
+ * One short line per event to Firebot's log (rotated daily, kept 7 days). `firebot` only exists once
+ * Firebot runs the plugin, so it is looked up per call, never at module load.
+ */
+function pluginLog(message: string): void {
+  firebot.logger.info(`${LOG_PREFIX} ${message}`);
+}
+
 /** The session credit store, shared across effects/variables. Empty on load (session start). */
-const creditStore = new CreditStore();
+const creditStore = new CreditStore(pluginLog);
 
 /**
  * Serves the credits views. `firebot` is only reachable while Firebot is running the plugin, so
@@ -80,7 +88,7 @@ const plugin: Plugin<Params> = {
     description:
       "Rolling end-credits served over Firebot's web server, plus a Discord gratitude summary.",
     author: "goproslowyo",
-    version: "0.8.0",
+    version: "0.8.1",
     repo: "https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits",
     // The plugin API this file is written against first shipped in Firebot 5.67.
     minimumFirebotVersion: { major: 5, minor: 67 },
@@ -180,9 +188,9 @@ const plugin: Plugin<Params> = {
 
   // Firebot registers all of these when the plugin loads and unregisters them when it unloads.
   registers: {
-    effects: buildEffects(creditStore, creditsServer),
+    effects: buildEffects(creditStore, creditsServer, pluginLog),
     eventSources: [CREDITS_EVENT_SOURCE],
-    variables: [buildGratitudeSummaryVariable(creditStore)],
+    variables: [buildGratitudeSummaryVariable(creditStore, pluginLog)],
     httpRoutes: creditsServer.routeDefinition(),
   },
 

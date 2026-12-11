@@ -24,6 +24,10 @@ You need **Firebot 5.67 or newer** and **OBS 28 or newer**. It takes about 10 mi
 5. In Firebot: **Preset Effect Lists**, press **▶** on **Stream End Sequence (OFFLINE Test)** and
    watch the credits roll in OBS.
 
+**Updating?** Replace the `.js` file in Firebot's `scripts` folder and restart Firebot — don't use
+*Install From File* again, it adds a second copy. See
+[Updating to a new version](docs/INSTALL.md#updating-to-a-new-version).
+
 **The full step-by-step guide, with every click, is in [docs/INSTALL.md](docs/INSTALL.md).** Start
 there — it also covers troubleshooting, the optional extras, and OBS on a second computer.
 

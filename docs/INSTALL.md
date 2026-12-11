@@ -167,6 +167,11 @@ Posts a message to your Discord when the credits roll, like:
 > This posts for real every time **Stream End Sequence** runs. Test with the **OFFLINE Test**
 > version — it never posts.
 
+The post has a line for everything there was that stream: mods, VIPs, tips, subs, cheers, gift subs,
+watch streaks, followers, your own credit types, and raids. Discord allows 2000 characters per
+message, so on a busy stream each line names the top few and ends with "…and 12 more"; every line
+still makes it in.
+
 ### A goodbye message on screen
 
 Shows a short "Thanks for watching" message over the credits.
@@ -205,6 +210,24 @@ Good to know:
 
 ---
 
+## Updating to a new version
+
+1. Download the new `firebot-stream-end-credits.js`.
+2. In Firebot: **File ▸ Open Data Folder** (on a Mac: the **Firebot** menu), open the `scripts`
+   folder, and **replace the old file** with the new one.
+3. **Quit Firebot completely and open it again.** Until you do, Firebot keeps running the old
+   version, even though Plugin Manager already shows the new version number.
+
+Your settings are kept. The release notes say if there's anything else to do, such as adding a new
+event.
+
+> ⚠️ **Don't update with *Install From File*.** Each time you do, Firebot adds *another copy* of the
+> plugin with default settings, and the old version keeps running until you restart. (The **⋮ ▸
+> Update** button doesn't work either: Firebot refuses a new file with the same name.)
+>
+> **Already have several copies in Plugin Manager?** Keep the **top** one (it has your settings and
+> is the one Firebot runs), delete the others with **⋮ ▸ Delete**, then quit and reopen Firebot.
+
 ## Troubleshooting
 
 | What you see | What to check |
@@ -214,10 +237,13 @@ Good to know:
 | **The credits start halfway through, or it switches back too early** | Tick **Shutdown source when not visible** on the `Credits` Browser source (step 3). |
 | **It never switches back after the credits** | The "scene to show after" name doesn't match OBS. Fix it in **Events ▸ Stream Credits ▸ Return to scene when credits end**. |
 | **A bot shows up in the credits** | Add its Twitch name to **Never Thank These People** (see [Make it yours](#make-it-yours)). It disappears straight away, no restart needed. |
-| **Tips don't show up** | Firebot must be linked to your tip service (**Settings ▸ Integrations**), and **Events ▸ Stream Credits** needs the **Tip** event for that service. If you imported the setup before version 0.8.0, see [Tips](#tips) for how to add it. |
+| **Tips don't show up** | Check, in order: you restarted Firebot after updating; Firebot is linked to your tip service (**Settings ▸ Integrations**) and the tip appears in Firebot's **Activity Feed**; **Events ▸ Stream Credits** has the **Tip** event for that service (imported the setup before 0.8.0? see [Tips](#tips)); and you aren't testing with the event's **Test** button (its fake tip is from a bot name, so it's left out). |
 | **Nobody shows up in the credits** | In **Events**, make sure the **Stream Credits** set is switched on. Only things that happen while Firebot is running and connected are collected. |
 | **The plugin's effects are missing in Firebot** | You need Firebot **5.67 or newer**, with plugins enabled (step 2). |
 | **A test posted to Discord** | You ran **Stream End Sequence** with the Discord extra on. Use **Stream End Sequence (OFFLINE Test)** for testing. |
+| **The plugin shows up several times in Plugin Manager** | It was updated with *Install From File*. See [Updating to a new version](#updating-to-a-new-version). |
+| **Something new from an update doesn't work** | Quit Firebot completely and reopen it. Firebot keeps running the old version until it restarts. |
+| **Still stuck?** | Firebot's log says what the plugin did: **File ▸ Open Logs Folder** (on a Mac: the **Firebot** menu), open today's file and search for `stream-end-credits`. There's a line for each person credited (or left out), each roll of the credits, and each Discord post. Send that part along when you ask for help. |
 | **Upgraded Firebot and the plugin vanished** | See "Upgrading from 0.4.0 or earlier" below. |
 
 ---
@@ -303,16 +329,6 @@ Firebot 5.67 replaced "Startup Scripts" with "Plugins", and versions up to 0.4.0
    Nothing else needs changing.
 </details>
 
-<details>
-<summary>Updating to a newer version later</summary>
-
-Download the new `firebot-stream-end-credits.js`, then in Firebot: **File ▸ Open Data Folder** (on a
-Mac: the **Firebot** menu), open the `scripts` folder, and replace the old file with the new one.
-Restart Firebot. Your settings are kept.
-
-(The **⋮ ▸ Update** button doesn't work for this: Firebot refuses a new file with the same name as
-the old one. And don't use *Install From File* — it would add a second copy.)
-</details>
 
 <details>
 <summary>Building everything by hand instead of importing</summary>

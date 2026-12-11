@@ -6,6 +6,7 @@ import {
   formatAmount,
   isBuiltInCreditType,
 } from "../credits/types";
+import { type Log, noLog } from "../log";
 import { type CreditsBlock, buildCreditsModel } from "../view/model";
 
 export const GRATITUDE_SUMMARY_HANDLE = "gratitudeSummary";
@@ -49,6 +50,12 @@ export function formatGratitudeSummary(
     })
     .join("\n");
 }
+
+/**
+ * Discord's limit for one message. Firebot's Send Discord Message silently cuts anything longer to
+ * 1999 characters (discord-message-sender.js), which would chop the last sections mid-name.
+ */
+export const DISCORD_MESSAGE_LIMIT = 2000;
 
 /** Warm opening line for the Discord gratitude post. Tasteful default; adjustable here. */
 export const GRATITUDE_DISCORD_HEADER = "💜 **Thank you to everyone who showed up today!**";
@@ -117,13 +124,43 @@ function discordLine(block: CreditsBlock, cap: number): string {
  * names capped with "…and X more". Sections and within-section names follow the **gratitude
  * crescendo**, since this reuses `buildCreditsModel`. Empty store → empty string.
  */
-export function formatGratitudeDiscord(credits: Credit[], options: { maxNames: number }): string {
+export function formatGratitudeDiscord(
+  credits: Credit[],
+  options: { maxNames: number },
+  log: Log = noLog,
+): string {
   const { blocks } = buildCreditsModel(credits);
   if (blocks.length === 0) {
+    log("Discord post: no credits yet, nothing to post");
     return "";
   }
-  const cap = Math.max(0, options.maxNames);
-  return [GRATITUDE_DISCORD_HEADER, ...blocks.map((block) => discordLine(block, cap))].join("\n");
+  const build = (cap: number): string =>
+    [GRATITUDE_DISCORD_HEADER, ...blocks.map((block) => discordLine(block, cap))].join("\n");
+
+  const wanted = Math.max(1, options.maxNames);
+  let post = build(wanted);
+  if (post.length > DISCORD_MESSAGE_LIMIT) {
+    // Name fewer people per section until it fits, so no section (least of all the raid finale)
+    // is cut off by Firebot's hard truncation. Binary search over the largest cap that fits.
+    const longest = Math.max(...blocks.map((block) => block.credits.length));
+    let low = 1;
+    let high = Math.min(wanted, longest);
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      if (build(mid).length <= DISCORD_MESSAGE_LIMIT) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    post = build(low).slice(0, DISCORD_MESSAGE_LIMIT);
+    log(`Discord post: too long for Discord, so it names up to ${low} per section`);
+  }
+  const names = blocks.reduce((sum, block) => sum + block.credits.length, 0);
+  log(
+    `Discord post: ${blocks.length} section${blocks.length === 1 ? "" : "s"} (${blocks.map((b) => b.type).join(", ")}), ${names} name${names === 1 ? "" : "s"}, ${post.length} characters`,
+  );
+  return post;
 }
 
 /**
@@ -144,9 +181,10 @@ function parseMaxNames(arg: unknown): number {
  * with emoji sections + amounts; `$gratitudeSummary[discord, 3]` caps each section at 3). Use
  * **`all`** as the cap to thank everyone with no truncation, e.g. `$gratitudeSummary[discord, all]`.
  */
-export function buildGratitudeSummaryVariable(store: {
-  snapshot(): Credit[];
-}): EvaluatedVariable {
+export function buildGratitudeSummaryVariable(
+  store: { snapshot(): Credit[] },
+  log: Log = noLog,
+): EvaluatedVariable {
   return {
     definition: {
       handle: GRATITUDE_SUMMARY_HANDLE,
@@ -158,7 +196,7 @@ export function buildGratitudeSummaryVariable(store: {
       const mode = String(args[0] ?? "").toLowerCase();
       const maxNames = parseMaxNames(args[1]);
       if (mode === "discord") {
-        return formatGratitudeDiscord(store.snapshot(), { maxNames });
+        return formatGratitudeDiscord(store.snapshot(), { maxNames }, log);
       }
       return formatGratitudeSummary(store.snapshot(), { includeNames: mode === "names", maxNames });
     },

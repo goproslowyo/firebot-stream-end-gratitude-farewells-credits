@@ -2,6 +2,7 @@ import type { EffectType } from "@crowbartools/firebot-types";
 import { type EventMetadata, extractCredit } from "../credits/extract";
 import type { CreditStore } from "../credits/store";
 import { BUILT_IN_CREDIT_TYPES, type BuiltInCreditType } from "../credits/types";
+import { type Log, noLog } from "../log";
 
 export const REGISTER_EVENT_EFFECT_ID = "stream-end-credits:register-event";
 
@@ -20,7 +21,10 @@ const CREDIT_TYPE_OPTIONS = BUILT_IN_CREDIT_TYPES.map(
  * event, pick the credit type, and it derives the username (+ amount) from the event metadata and
  * adds a credit to the shared store.
  */
-export function buildRegisterEventEffect(store: CreditStore): EffectType<RegisterEventModel> {
+export function buildRegisterEventEffect(
+  store: CreditStore,
+  log: Log = noLog,
+): EffectType<RegisterEventModel> {
   return {
     definition: {
       id: REGISTER_EVENT_EFFECT_ID,
@@ -40,6 +44,7 @@ export function buildRegisterEventEffect(store: CreditStore): EffectType<Registe
     `,
     onTriggerEvent: async ({ effect, trigger }) => {
       if (!effect.creditType) {
+        log("Register Event: no Credit Type picked, nothing credited");
         return true;
       }
       const { metadata } = trigger;
@@ -48,6 +53,14 @@ export function buildRegisterEventEffect(store: CreditStore): EffectType<Registe
       const credit = extractCredit(effect.creditType, data);
       if (credit) {
         store.addCredit(credit);
+      } else {
+        // Field names only, never values: enough to see which event shape arrived.
+        const fields = Object.keys(data).filter(
+          (key) => data[key] !== undefined && data[key] !== null,
+        );
+        log(
+          `Register Event (${effect.creditType}): no name found in the event, nothing credited (event fields: ${fields.join(", ")})`,
+        );
       }
       return true;
     },

@@ -76,4 +76,15 @@ describe("Register event effect (automatic)", () => {
       { type: "tip", username: "Skittle", amount: 25, moneyFormat: "$#" },
     ]);
   });
+
+  it("logs which fields the event had when it can't find a name, without their values", async () => {
+    const lines: string[] = [];
+    const effect = buildRegisterEventEffect(new CreditStore(), (line) => lines.push(line));
+
+    await fire(effect, { creditType: "tip" }, { eventData: { donationAmount: 5, secret: "x" } });
+
+    expect(lines).toEqual([
+      "Register Event (tip): no name found in the event, nothing credited (event fields: donationAmount, secret)",
+    ]);
+  });
 });

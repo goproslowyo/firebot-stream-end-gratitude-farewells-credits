@@ -91,6 +91,66 @@ describe("formatGratitudeDiscord", () => {
     );
   });
 
+  it("has a section for every kind of thanks, in crescendo order", () => {
+    const credits: Credit[] = [
+      { type: "raid", username: "raider", amount: 30 },
+      { type: "follow", username: "follower" },
+      { type: "watch-streak", username: "streaker", amount: 7 },
+      { type: "gift-sub", username: "gifter", amount: 5 },
+      { type: "cheer", username: "cheerer", amount: 100 },
+      { type: "sub", username: "subber" },
+      { type: "tip", username: "tipper", amount: 10, moneyFormat: "$#" },
+      { type: "vip", username: "vipper" },
+      { type: "mod", username: "modder" },
+      { type: "art-share", username: "artist" },
+    ];
+    expect(formatGratitudeDiscord(credits, { maxNames: 5 })).toBe(
+      [
+        GRATITUDE_DISCORD_HEADER,
+        "🛡️ **Moderators:** modder",
+        "💎 **VIPs:** vipper",
+        "💸 **Tips:** **tipper** ($10.00)",
+        "⭐ **New subs:** subber",
+        "🎉 **Cheers:** **cheerer** (100 bits)",
+        "🎁 **Gift subs:** **gifter** (5 subs)",
+        "🔥 **Watch streaks:** **streaker** (7 streams)",
+        "👋 **New followers:** follower",
+        "✨ **Art Share:** artist",
+        "🚀 **Raids:** **raider** (30 viewers)",
+      ].join("\n"),
+    );
+  });
+
+  // Firebot cuts Discord messages at 1999 characters, which would chop off the last sections
+  // (the raid finale) mid-name. The post shortens each section's list instead, so every section stays.
+  it("fits Discord's 2000-character limit by naming fewer people, never dropping a section", () => {
+    const many = (type: string, n: number): Credit[] =>
+      Array.from({ length: n }, (_, i) => ({ type, username: `${type}_viewer_number_${i}` }));
+    const credits: Credit[] = [
+      ...many("follow", 80),
+      ...many("sub", 40),
+      ...many("mod", 10),
+      { type: "raid", username: "the_raider", amount: 50 },
+    ];
+    const out = formatGratitudeDiscord(credits, { maxNames: Number.POSITIVE_INFINITY });
+    expect(out.length).toBeLessThanOrEqual(2000);
+    expect(out).toContain("🛡️ **Moderators:**");
+    expect(out).toContain("⭐ **New subs:**");
+    expect(out).toContain("👋 **New followers:**");
+    expect(out).toContain("🚀 **Raids:** **the\\_raider** (50 viewers)");
+    expect(out).toMatch(/New followers:.*…and \d+ more/);
+  });
+
+  it("keeps everyone when the full list already fits", () => {
+    const credits: Credit[] = ["a", "b", "c", "d", "e", "f", "g"].map((u) => ({
+      type: "follow",
+      username: u,
+    }));
+    expect(formatGratitudeDiscord(credits, { maxNames: Number.POSITIVE_INFINITY })).toContain(
+      "👋 **New followers:** a, b, c, d, e, f, g",
+    );
+  });
+
   it("pluralizes singular amounts", () => {
     const credits: Credit[] = [
       { type: "gift-sub", username: "g", amount: 1 },

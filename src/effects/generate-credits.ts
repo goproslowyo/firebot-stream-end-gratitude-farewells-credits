@@ -1,5 +1,6 @@
 import type { EffectType } from "@crowbartools/firebot-types";
 import type { CreditStore } from "../credits/store";
+import { type Log, noLog } from "../log";
 import type { CreditsServer } from "../server/server";
 import { buildCreditsModel } from "../view/model";
 import { type DisplayMode, renderCreditsView } from "../view/render";
@@ -36,6 +37,7 @@ export function renderCreditsHtml(
 export function buildGenerateCreditsEffect(
   store: CreditStore,
   server: CreditsServer,
+  log: Log = noLog,
 ): EffectType<GenerateCreditsModel> {
   return {
     definition: {
@@ -65,6 +67,11 @@ export function buildGenerateCreditsEffect(
     onTriggerEvent: async ({ effect }) => {
       const html = renderCreditsHtml(store, server, effect.mode ?? "scroll");
       const id = server.publishGeneration(html);
+      const { blocks } = buildCreditsModel(store.snapshot());
+      const names = blocks.reduce((sum, block) => sum + block.credits.length, 0);
+      log(
+        `rolled the credits (${effect.mode ?? "scroll"}): ${names} name${names === 1 ? "" : "s"} in ${blocks.length} section${blocks.length === 1 ? "" : "s"}${blocks.length ? ` (${blocks.map((b) => b.type).join(", ")})` : ""}`,
+      );
       return { success: true, outputs: { creditsUrl: server.generationUrl(id) } };
     },
   };
