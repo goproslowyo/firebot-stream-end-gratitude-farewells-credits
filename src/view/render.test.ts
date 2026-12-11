@@ -39,6 +39,26 @@ describe("renderCreditsView (scroll)", () => {
     expect(renderCreditsView(sample)).toContain("250");
   });
 
+  it("renders a tip in its currency, to the cent", () => {
+    const model: CreditsModel = {
+      blocks: [
+        {
+          type: "tip",
+          title: "Tips",
+          credits: [
+            { type: "tip", username: "skittle", amount: 25, moneyFormat: "$#" },
+            { type: "tip", username: "nils", amount: 12.5, moneyFormat: "# kr" },
+            { type: "tip", username: "mixed", amount: 7 },
+          ],
+        },
+      ],
+    };
+    const html = renderCreditsView(model);
+    expect(html).toContain('<span class="credit__amount">$25.00</span>');
+    expect(html).toContain('<span class="credit__amount">12.50 kr</span>');
+    expect(html).toContain('<span class="credit__amount">7.00</span>');
+  });
+
   it("reflects the scroll display mode", () => {
     expect(renderCreditsView(sample, { mode: "scroll" })).toContain('data-mode="scroll"');
   });

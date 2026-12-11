@@ -1,6 +1,11 @@
 import type { ReplaceVariable } from "@crowbartools/firebot-types";
 import { toAmount } from "../credits/coerce";
-import { type BuiltInCreditType, type Credit, isBuiltInCreditType } from "../credits/types";
+import {
+  type BuiltInCreditType,
+  type Credit,
+  formatAmount,
+  isBuiltInCreditType,
+} from "../credits/types";
 import { type CreditsBlock, buildCreditsModel } from "../view/model";
 
 export const GRATITUDE_SUMMARY_HANDLE = "gratitudeSummary";
@@ -61,6 +66,7 @@ const DISCORD_STYLES: Record<BuiltInCreditType, DiscordStyle> = {
   vip: { emoji: "💎", label: "VIPs" },
   follow: { emoji: "👋", label: "New followers" },
   sub: { emoji: "⭐", label: "New subs" },
+  tip: { emoji: "💸", label: "Tips" },
   cheer: { emoji: "🎉", label: "Cheers", unit: "bit" },
   "gift-sub": { emoji: "🎁", label: "Gift subs", unit: "sub" },
   "watch-streak": { emoji: "🔥", label: "Watch streaks", unit: "stream" },
@@ -96,7 +102,7 @@ function discordLine(block: CreditsBlock, cap: number): string {
     if (credit.amount === undefined) {
       return name;
     }
-    const qty = style.unit ? pluralize(credit.amount, style.unit) : String(credit.amount);
+    const qty = style.unit ? pluralize(credit.amount, style.unit) : formatAmount(credit);
     return `**${name}** (${qty})`;
   });
   const shown = entries.slice(0, cap);

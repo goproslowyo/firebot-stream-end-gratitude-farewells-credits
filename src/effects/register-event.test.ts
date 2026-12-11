@@ -57,4 +57,23 @@ describe("Register event effect (automatic)", () => {
 
     expect(store.snapshot()).toEqual([]);
   });
+
+  // Shaped like a real StreamElements tip: Firebot puts the streamer's login in `username`.
+  it("credits a tip to the tipper, never to the streamer Firebot fills in", async () => {
+    const store = new CreditStore();
+    const effect = buildRegisterEventEffect(store);
+    const tip = {
+      username: "the_streamer",
+      from: "Skittle",
+      donationAmount: 25,
+      formattedDonationAmount: "$25",
+      donationMessage: "gg",
+    };
+
+    await fire(effect, { creditType: "tip" }, { username: "the_streamer", eventData: tip });
+
+    expect(store.snapshot()).toEqual([
+      { type: "tip", username: "Skittle", amount: 25, moneyFormat: "$#" },
+    ]);
+  });
 });

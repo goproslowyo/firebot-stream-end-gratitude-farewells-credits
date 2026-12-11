@@ -10,6 +10,7 @@ export const BUILT_IN_CREDIT_TYPES = [
   "sub",
   "gift-sub",
   "cheer",
+  "tip",
   "raid",
   "watch-streak",
   "mod",
@@ -26,6 +27,23 @@ export interface Credit {
   type: CreditType;
   username: string;
   amount?: number;
+  /**
+   * Money credits only (`tip`): how to write the amount, `#` standing for the number to the cent,
+   * e.g. `$#` → "$25.00", `# kr` → "10.00 kr". Absent → the bare number.
+   */
+  moneyFormat?: string;
+}
+
+/** Write a credit's amount for display: money to the cent in its currency, anything else as-is. */
+export function formatAmount(credit: Credit): string {
+  if (credit.amount === undefined) {
+    return "";
+  }
+  if (credit.type === "tip" || credit.moneyFormat !== undefined) {
+    const money = credit.amount.toFixed(2);
+    return credit.moneyFormat ? credit.moneyFormat.replace("#", money) : money;
+  }
+  return String(credit.amount);
 }
 
 export function isBuiltInCreditType(type: string): type is BuiltInCreditType {

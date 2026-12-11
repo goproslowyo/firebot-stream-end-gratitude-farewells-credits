@@ -74,6 +74,23 @@ describe("formatGratitudeDiscord", () => {
     );
   });
 
+  it("tip: 💸 section right after VIPs with amounts in their currency", () => {
+    const credits: Credit[] = [
+      { type: "cheer", username: "carol", amount: 500 },
+      { type: "tip", username: "small_tip", amount: 3, moneyFormat: "$#" },
+      { type: "tip", username: "big", amount: 25.5, moneyFormat: "$#" },
+      { type: "vip", username: "v" },
+    ];
+    expect(formatGratitudeDiscord(credits, { maxNames: 5 })).toBe(
+      [
+        GRATITUDE_DISCORD_HEADER,
+        "💎 **VIPs:** v",
+        "💸 **Tips:** **big** ($25.50), **small\\_tip** ($3.00)",
+        "🎉 **Cheers:** **carol** (500 bits)",
+      ].join("\n"),
+    );
+  });
+
   it("pluralizes singular amounts", () => {
     const credits: Credit[] = [
       { type: "gift-sub", username: "g", amount: 1 },

@@ -116,7 +116,7 @@ beforeEach(() => {
 describe("plugin manifest", () => {
   it("reports name and version", () => {
     expect(plugin.manifest.name).toBe("Stream-End Gratitude, Farewells & Credits");
-    expect(plugin.manifest.version).toBe("0.7.0");
+    expect(plugin.manifest.version).toBe("0.8.0");
   });
 
   it("requires Firebot 5.67, the first release with the plugin API", () => {
@@ -218,7 +218,7 @@ describe("plugin.onLoad", () => {
 
     expect(mockedFirebot.logger.info).toHaveBeenCalledWith(
       expect.stringContaining(
-        `v0.7.0 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
+        `v0.8.0 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
       ),
     );
   });

@@ -80,7 +80,7 @@ const plugin: Plugin<Params> = {
     description:
       "Rolling end-credits served over Firebot's web server, plus a Discord gratitude summary.",
     author: "goproslowyo",
-    version: "0.7.0",
+    version: "0.8.0",
     repo: "https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits",
     // The plugin API this file is written against first shipped in Firebot 5.67.
     minimumFirebotVersion: { major: 5, minor: 67 },

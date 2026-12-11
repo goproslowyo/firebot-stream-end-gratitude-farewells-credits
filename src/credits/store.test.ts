@@ -63,4 +63,21 @@ describe("CreditStore", () => {
     store.setNeverThank(new Set());
     expect(store.snapshot()).toEqual([{ type: "mod", username: "StreamElements" }]);
   });
+
+  it("sums repeat tips to the cent and keeps a shared money format", () => {
+    const store = new CreditStore();
+    store.addCredit({ type: "tip", username: "a", amount: 0.1, moneyFormat: "$#" });
+    store.addCredit({ type: "tip", username: "A", amount: 0.2, moneyFormat: "$#" });
+    expect(store.snapshot()).toEqual([
+      { type: "tip", username: "a", amount: 0.3, moneyFormat: "$#" },
+    ]);
+  });
+
+  it("drops the money format once one person's tips mix currencies", () => {
+    const store = new CreditStore();
+    store.addCredit({ type: "tip", username: "a", amount: 5, moneyFormat: "$#" });
+    store.addCredit({ type: "tip", username: "a", amount: 5, moneyFormat: "€#" });
+    store.addCredit({ type: "tip", username: "a", amount: 5, moneyFormat: "$#" });
+    expect(store.snapshot()).toEqual([{ type: "tip", username: "a", amount: 15 }]);
+  });
 });

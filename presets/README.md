@@ -16,8 +16,9 @@ file is step 4 of that guide.
 
 **Events ▸ Stream Credits** (one event set, switched on)
 
-- One event for each thing to thank: follows, subs, gift subs, cheers, incoming raids, watch
-  streaks, and mods and VIPs arriving.
+- One event for each thing to thank: follows, subs, gift subs, cheers, tips (StreamElements,
+  Streamlabs and TipeeeStream), incoming raids, watch streaks, and mods and VIPs arriving. A tip
+  event for a service you don't use simply never fires.
 - **Clear on Stream Start** — each stream begins with an empty list.
 - **Start Credits Roll on Outgoing Raid** — runs **Stream End Sequence** when you raid someone.
 - **Return to scene when credits end** — switches OBS to the scene you chose when the roll finishes.

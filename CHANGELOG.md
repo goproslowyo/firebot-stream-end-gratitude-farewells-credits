@@ -6,6 +6,42 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
+### Added
+
+- **Tips in the credits and the Discord post.** Tips from **StreamElements**, **Streamlabs** and
+  **TipeeeStream**, which Firebot receives through its own integrations, now get a **Tips** section
+  with each tipper's name and amount in their currency, e.g. `$25.00`. Tips come right after VIPs.
+  Several tips from one person add up to one total. The name is whatever the tipper typed, the same
+  name your tip alert shows, so anyone who tipped as "Anonymous" stays anonymous.
+- The ready-made setup has a tip event for each of the three services. One you don't use simply
+  never fires.
+- **Stream End Sequence (OFFLINE Test)** includes a sample tip.
+- `tip` is a new built-in credit type for **Stream Credits: Register Event** and **Register Event
+  (Manual)**.
+
+### Good to know
+
+- Firebot must be linked to your tip service: **Settings ▸ Integrations ▸ Link**. If your tip alerts
+  already run through Firebot, it is.
+- Firebot's **Test** button on a StreamElements or Streamlabs tip event sends a fake tip from
+  "StreamElements" / "StreamLabs". Those names are on **Never Thank These People**, so the test tip
+  won't show in the credits. Use **Stream End Sequence (OFFLINE Test)** to see a tip instead.
+- Charity donations (Extra Life, Twitch charity) aren't included yet.
+
+### Upgrading from 0.7.0
+
+1. Download **firebot-stream-end-credits.js**, replace the old file in Firebot's `scripts` folder,
+   and restart Firebot. Your settings are kept.
+2. Add the tip event, once. Either re-import **stream-end-sequence.firebotsetup** (it replaces the
+   Stream Credits events and preset lists with fresh copies, so redo any changes you made to them),
+   or add it by hand: in **Events**, open the **Stream Credits** set, click **New Event**, pick your
+   tip service's **Donation** event (e.g. *StreamElements: Donation*), add the effect **Stream
+   Credits: Register Event**, set **Credit Type** to `tip`, and save.
+3. If you'd been crediting tips by hand with a custom type such as `tips`, change it to `tip` so
+   they land in the one Tips section.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
@@ -155,7 +191,8 @@ First public release.
 - End-user **install guide** (`docs/INSTALL.md`) and GitHub Actions for **CI** and **tagged
   releases** (which attach the bundled `.js` and the `.firebotsetup`).
 
-[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.4.0...v0.5.0

@@ -49,6 +49,24 @@ describe("buildCreditsModel", () => {
     ]);
   });
 
+  it("places Tips straight after VIPs, ahead of subs and cheers", () => {
+    const credits: Credit[] = [
+      { type: "cheer", username: "c", amount: 100 },
+      { type: "sub", username: "s" },
+      { type: "tip", username: "t", amount: 5 },
+      { type: "vip", username: "v" },
+      { type: "mod", username: "m" },
+    ];
+    const model = buildCreditsModel(credits);
+    expect(model.blocks.map((b) => ({ type: b.type, title: b.title }))).toEqual([
+      { type: "mod", title: "Moderators" },
+      { type: "vip", title: "VIPs" },
+      { type: "tip", title: "Tips" },
+      { type: "sub", title: "Subscribers" },
+      { type: "cheer", title: "Cheers" },
+    ]);
+  });
+
   it("places Watch Streaks after gift-sub and before follow, sorted by streak desc", () => {
     const credits: Credit[] = [
       { type: "follow", username: "newbie" },

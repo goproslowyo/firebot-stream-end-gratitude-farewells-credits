@@ -108,4 +108,48 @@ describe("extractCredit", () => {
   it("watch-streak: returns null when no username is present", () => {
     expect(extractCredit("watch-streak", { streakCount: 5 })).toBeNull();
   });
+
+  // Tip/donation events (StreamElements, Streamlabs, TipeeeStream) carry the tipper in `from`.
+  // Firebot fills `username` with the STREAMER's login when an event has none, so it must be ignored.
+  it("tip: credits `from`, never the streamer-filled username", () => {
+    expect(
+      extractCredit("tip", {
+        username: "the_streamer",
+        from: "Skittle",
+        donationAmount: 5,
+        formattedDonationAmount: "$5.00",
+      }),
+    ).toEqual({ type: "tip", username: "Skittle", amount: 5, moneyFormat: "$#" });
+  });
+
+  it("tip: returns null without `from`, even though username is set", () => {
+    expect(extractCredit("tip", { username: "the_streamer", donationAmount: 5 })).toBeNull();
+  });
+
+  it("tip: rounds the amount to cents and coerces strings", () => {
+    expect(
+      extractCredit("tip", { from: "a", donationAmount: "4.999", formattedDonationAmount: "$5" }),
+    ).toEqual({ type: "tip", username: "a", amount: 5, moneyFormat: "$#" });
+  });
+
+  it("tip: keeps a currency written after the number", () => {
+    expect(
+      extractCredit("tip", { from: "a", donationAmount: 10, formattedDonationAmount: "10,00 kr" }),
+    ).toEqual({ type: "tip", username: "a", amount: 10, moneyFormat: "# kr" });
+  });
+
+  // StreamElements builds its formatted amount from a symbol table; an unlisted currency gives
+  // "undefined5". A number-only string (Firebot's test button) has no symbol either.
+  it("tip: no usable symbol → amount without a money format", () => {
+    expect(
+      extractCredit("tip", { from: "a", donationAmount: 5, formattedDonationAmount: "undefined5" }),
+    ).toEqual({ type: "tip", username: "a", amount: 5 });
+    expect(
+      extractCredit("tip", { from: "a", donationAmount: 5, formattedDonationAmount: 5 }),
+    ).toEqual({ type: "tip", username: "a", amount: 5 });
+  });
+
+  it("tip: no amount → name only", () => {
+    expect(extractCredit("tip", { from: "a" })).toEqual({ type: "tip", username: "a" });
+  });
 });

@@ -97,6 +97,87 @@
             "id": "cfa97a22-6b12-56c6-9fd6-26a50243f0f3"
           },
           {
+            "name": "Stream Credits: Tip (StreamElements)",
+            "active": true,
+            "cached": false,
+            "sortTags": [],
+            "eventId": "donation",
+            "sourceId": "streamelements",
+            "filterData": {
+              "mode": "exclusive",
+              "filters": []
+            },
+            "effects": {
+              "id": "fa008b20-4cdd-4deb-90e9-d15559ff9dad",
+              "list": [
+                {
+                  "id": "44e1e2fd-6580-4eef-ba26-f05cde4fd228",
+                  "type": "stream-end-credits:register-event",
+                  "active": true,
+                  "creditType": "tip",
+                  "percentWeight": null
+                }
+              ],
+              "runMode": "all"
+            },
+            "customCooldown": false,
+            "id": "780419ec-7fc6-4abf-af30-cb32519d7bd7"
+          },
+          {
+            "name": "Stream Credits: Tip (Streamlabs)",
+            "active": true,
+            "cached": false,
+            "sortTags": [],
+            "eventId": "donation",
+            "sourceId": "streamlabs",
+            "filterData": {
+              "mode": "exclusive",
+              "filters": []
+            },
+            "effects": {
+              "id": "ad4c129e-68af-4e6e-afb1-097c49dcfa7b",
+              "list": [
+                {
+                  "id": "23a50b5b-2a14-442a-92a1-b74e72d86eed",
+                  "type": "stream-end-credits:register-event",
+                  "active": true,
+                  "creditType": "tip",
+                  "percentWeight": null
+                }
+              ],
+              "runMode": "all"
+            },
+            "customCooldown": false,
+            "id": "3c435042-92d1-42c8-845d-dd52d861a1bb"
+          },
+          {
+            "name": "Stream Credits: Tip (TipeeeStream)",
+            "active": true,
+            "cached": false,
+            "sortTags": [],
+            "eventId": "donation",
+            "sourceId": "tipeeestream",
+            "filterData": {
+              "mode": "exclusive",
+              "filters": []
+            },
+            "effects": {
+              "id": "15079730-1537-418c-a8af-ab333d39d9d9",
+              "list": [
+                {
+                  "id": "21ceb9cd-55b1-4d6b-8fab-f2554a08454e",
+                  "type": "stream-end-credits:register-event",
+                  "active": true,
+                  "creditType": "tip",
+                  "percentWeight": null
+                }
+              ],
+              "runMode": "all"
+            },
+            "customCooldown": false,
+            "id": "3cc92bd6-63b4-4e09-a205-608a3e35cf9c"
+          },
+          {
             "name": "Stream Credits: Incoming Raid",
             "active": true,
             "cached": true,
@@ -464,6 +545,16 @@
               "percentWeight": null,
               "effectLabel": "sample cheer",
               "amount": "500"
+            },
+            {
+              "id": "ef2e7151-c30b-45f2-aed6-ca53a81fcabf",
+              "type": "stream-end-credits:register-manual",
+              "active": true,
+              "creditType": "tip",
+              "username": "frank",
+              "percentWeight": null,
+              "effectLabel": "sample tip",
+              "amount": "25"
             },
             {
               "id": "1f55d8ce-c9f3-466f-8aee-ca4c8fb9bf67",

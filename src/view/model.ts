@@ -11,6 +11,7 @@ const BUILT_IN_TITLES: Record<BuiltInCreditType, string> = {
   sub: "Subscribers",
   "gift-sub": "Gift Subs",
   cheer: "Cheers",
+  tip: "Tips",
   raid: "Raids",
   "watch-streak": "Watch Streaks",
   mod: "Moderators",
@@ -19,7 +20,8 @@ const BUILT_IN_TITLES: Record<BuiltInCreditType, string> = {
 
 /**
  * Display order for the built-in credit types in the **gratitude crescendo**: the standing team
- * opens (mod, vip), loyal subs come next, then the night's monetary contributions build (cheer,
+ * opens (mod, vip), tips come straight after (for DJ streams they usually outweigh subs and bits),
+ * then loyal subs, then the night's monetary contributions build (cheer,
  * gift-sub), devoted watch-streakers are honoured next, and a warm welcome to the newest followers
  * closes the built-in sequence — before any custom types and with `raid` always as the finale,
  * emitted last after any custom credit types. Intentionally distinct from `BUILT_IN_CREDIT_TYPES`,
@@ -28,6 +30,7 @@ const BUILT_IN_TITLES: Record<BuiltInCreditType, string> = {
 const GRATITUDE_ORDER: readonly BuiltInCreditType[] = [
   "mod",
   "vip",
+  "tip",
   "sub",
   "cheer",
   "gift-sub",

@@ -1,7 +1,7 @@
 # Stream-End Gratitude, Farewells & Credits
 
 A [Firebot](https://firebot.app) plugin that rolls **movie-style credits at the end of your stream**,
-thanking everyone who followed, subbed, gifted, cheered or raided — collected automatically while
+thanking everyone who followed, subbed, gifted, cheered, tipped or raided — collected automatically while
 you're live.
 
 - **Automatic.** Firebot gathers the names during your stream and rolls the credits when you raid

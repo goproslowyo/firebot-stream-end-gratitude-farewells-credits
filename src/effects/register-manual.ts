@@ -28,7 +28,7 @@ export function buildRegisterManualEffect(store: CreditStore): EffectType<Regist
     optionsTemplate: `
       <eos-container header="Credit">
         <firebot-input model="effect.creditType" input-title="Credit Type"
-          placeholder-text="follow, sub, gift-sub, cheer, raid, mod, vip, or a custom label" />
+          placeholder-text="follow, sub, gift-sub, cheer, tip, raid, mod, vip, or a custom label" />
         <firebot-input model="effect.username" input-title="Username" />
         <firebot-input model="effect.amount" input-title="Amount (optional)"
           placeholder-text="bits, raiders, gifted subs, …" />

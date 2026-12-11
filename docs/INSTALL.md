@@ -1,7 +1,7 @@
 # Stream-End Credits — setup guide
 
 Roll movie-style credits at the end of your stream, thanking everyone who followed, subbed, gifted,
-cheered or raided — collected for you automatically while you're live.
+cheered, tipped or raided — collected for you automatically while you're live.
 
 **Setup takes about 10 minutes and five steps.** No coding. You can test everything without going
 live.
@@ -90,7 +90,7 @@ like — it never posts anywhere.
 ## You're done — here's what happens on stream
 
 - **While you're live**, Firebot quietly collects everyone to thank: new followers, subs, gift subs,
-  cheers, raids, watch streaks, and your mods and VIPs (the first time they chat). Common chat bots
+  cheers, tips, raids, watch streaks, and your mods and VIPs (the first time they chat). Common chat bots
   like StreamElements and Nightbot are left out — see **Never Thank These People** below.
 - **When you raid someone at the end of your stream**, the credits roll automatically.
 - **When the credits finish**, OBS switches to the scene you chose.
@@ -123,6 +123,28 @@ click the pencil on **Stream Credits: Generate Credits**, and change **Display M
 **Slideshow**.
 
 ---
+
+## Tips
+
+Tips come from StreamElements, Streamlabs or TipeeeStream, not from Twitch, so Firebot has to be
+connected to the one you use. If your tip alerts already go through Firebot, it is. If not: in
+Firebot, open **Settings ▸ Integrations** and click **Link** next to your tip service.
+
+That's all. Tips show up in the credits and the Discord post with the tipper's name and amount (for
+example **Skittle $25.00**), right after your VIPs. Several tips from one person are added together.
+The name is whatever the tipper typed, the same name your tip alert shows on stream, so someone who
+tipped as "Anonymous" stays anonymous.
+
+**Imported the setup before version 0.8.0?** Add the tip event yourself, once: in **Events**, open
+the **Stream Credits** set and click **New Event**. For **Event**, pick your tip service's
+**Donation** (for example *StreamElements: Donation*). Under **Effects**, add **Stream Credits:
+Register Event**, set **Credit Type** to `tip`, and save. (Or re-import the setup, which adds all
+three.)
+
+> Firebot's **Test** button on a StreamElements or Streamlabs tip event sends a fake tip from
+> "StreamElements" or "StreamLabs". Those names are on **Never Thank These People**, so the test tip
+> won't appear in the credits. Use **Stream End Sequence (OFFLINE Test)** instead; it includes a
+> sample tip.
 
 ## Optional extras
 
@@ -192,6 +214,7 @@ Good to know:
 | **The credits start halfway through, or it switches back too early** | Tick **Shutdown source when not visible** on the `Credits` Browser source (step 3). |
 | **It never switches back after the credits** | The "scene to show after" name doesn't match OBS. Fix it in **Events ▸ Stream Credits ▸ Return to scene when credits end**. |
 | **A bot shows up in the credits** | Add its Twitch name to **Never Thank These People** (see [Make it yours](#make-it-yours)). It disappears straight away, no restart needed. |
+| **Tips don't show up** | Firebot must be linked to your tip service (**Settings ▸ Integrations**), and **Events ▸ Stream Credits** needs the **Tip** event for that service. If you imported the setup before version 0.8.0, see [Tips](#tips) for how to add it. |
 | **Nobody shows up in the credits** | In **Events**, make sure the **Stream Credits** set is switched on. Only things that happen while Firebot is running and connected are collected. |
 | **The plugin's effects are missing in Firebot** | You need Firebot **5.67 or newer**, with plugins enabled (step 2). |
 | **A test posted to Discord** | You ran **Stream End Sequence** with the Discord extra on. Use **Stream End Sequence (OFFLINE Test)** for testing. |
@@ -208,8 +231,8 @@ Good to know:
   - **Stream End Sequence** — builds the credits, points your `Credits` Browser source at them,
     switches to your credits scene. (Plus the two optional extras, switched off.)
   - **Stream End Sequence (OFFLINE Test)** — the same with sample names, no extras.
-- **Events ▸ Stream Credits** — one event per thing to thank (follow, sub, gift subs, cheer, raid,
-  watch streak, mod arrived, VIP arrived), plus: clear the list when your stream starts, roll the
+- **Events ▸ Stream Credits** — one event per thing to thank (follow, sub, gift subs, cheer, tip
+  from StreamElements / Streamlabs / TipeeeStream, raid, watch streak, mod arrived, VIP arrived), plus: clear the list when your stream starts, roll the
   credits when you start a raid, and switch scenes when the credits end.
 
 Everything is ordinary Firebot events and effects, so you can open and change any of it.
@@ -220,7 +243,7 @@ Everything is ordinary Firebot events and effects, so you can open and change an
 
 Use the **Stream Credits: Register Event (Manual)** effect anywhere in Firebot (a command, a channel
 reward, a hotkey). Give it a **Credit Type**, a **Username** and an optional **Amount**. The built-in
-types are `follow`, `sub`, `gift-sub`, `cheer`, `raid`, `watch-streak`, `mod` and `vip`; anything
+types are `follow`, `sub`, `gift-sub`, `cheer`, `tip`, `raid`, `watch-streak`, `mod` and `vip`; anything
 else you type (say `Artist` or `Clip of the night`) becomes its own titled section in the credits.
 
 To credit people automatically from another Firebot event, add **Stream Credits: Register Event** to

@@ -1,4 +1,4 @@
-import type { Credit } from "../credits/types";
+import { type Credit, formatAmount } from "../credits/types";
 import { CREDITS_ROUTE_PREFIX, PLUGIN_ROUTE_BASE, THEME_CSS_ROUTE } from "../server/server";
 import type { CreditsBlock, CreditsModel } from "./model";
 
@@ -113,7 +113,7 @@ function renderCredit(credit: Credit): string {
   const amount =
     credit.amount === undefined
       ? ""
-      : `<span class="credit__amount">${escapeHtml(String(credit.amount))}</span>`;
+      : `<span class="credit__amount">${escapeHtml(formatAmount(credit))}</span>`;
   return `<li class="credit">${name}${amount}</li>`;
 }
 
