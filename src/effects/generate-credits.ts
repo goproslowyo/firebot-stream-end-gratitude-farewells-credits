@@ -1,4 +1,5 @@
 import type { EffectType } from "@crowbartools/firebot-types";
+import type { GiftCheck } from "../credits/gift-check";
 import type { CreditStore } from "../credits/store";
 import { type Log, noLog } from "../log";
 import type { CreditsServer } from "../server/server";
@@ -38,6 +39,7 @@ export function buildGenerateCreditsEffect(
   store: CreditStore,
   server: CreditsServer,
   log: Log = noLog,
+  giftCheck?: Pick<GiftCheck, "addMissedGifts">,
 ): EffectType<GenerateCreditsModel> {
   return {
     definition: {
@@ -65,6 +67,9 @@ export function buildGenerateCreditsEffect(
       </eos-container>
     `,
     onTriggerEvent: async ({ effect }) => {
+      // Gifts Firebot never reported (e.g. Twitch's "Gift 'Em All"), added before the credits and
+      // the Discord post read the store. Bounded by the check's own time limit.
+      await giftCheck?.addMissedGifts(store);
       const html = renderCreditsHtml(store, server, effect.mode ?? "scroll");
       const id = server.publishGeneration(html);
       const { blocks } = buildCreditsModel(store.snapshot());

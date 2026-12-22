@@ -92,6 +92,11 @@ like — it never posts anywhere.
 - **While you're live**, Firebot quietly collects everyone to thank: new followers, subs, gift subs,
   cheers, tips, raids, watch streaks, and your mods and VIPs (the first time they chat). Common chat bots
   like StreamElements and Nightbot are left out — see **Never Thank These People** below.
+- **Gift subs are double-checked.** When the credits roll, the plugin compares your subscriber
+  list with the one from the start of the stream, to catch gifts Firebot didn't report. Firebot
+  5.67.0 doesn't report Twitch's **Gift 'Em All** button at all. The double-check may catch it; on a
+  Mac with Apple Silicon you can also install an unofficial
+  [Firebot with the Gift 'Em All fix](https://github.com/goproslowyo/Firebot/releases/tag/v5.67.0-giftfix.1).
 - **When you raid someone at the end of your stream**, the credits roll automatically.
 - **When the credits finish**, OBS switches to the scene you chose.
 - **When your next stream starts**, the list starts fresh.

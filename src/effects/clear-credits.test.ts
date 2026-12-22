@@ -29,4 +29,10 @@ describe("Clear credits effect", () => {
 
     expect(store.snapshot()).toEqual([]);
   });
+
+  it("notes the subscriber list for the gift check when it clears", async () => {
+    const giftCheck = { begin: jest.fn() };
+    await fire(buildClearCreditsEffect(new CreditStore(), giftCheck));
+    expect(giftCheck.begin).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,4 +1,5 @@
 import firebot, { type Plugin } from "@crowbartools/firebot-types";
+import { GiftCheck, type SubscriptionLike } from "./credits/gift-check";
 import { DEFAULT_NEVER_THANK, parseNeverThank } from "./credits/never-thank";
 import { CreditStore } from "./credits/store";
 import { buildEffects } from "./effects";
@@ -42,6 +43,29 @@ const DETECTED_LAN_IP = detectLanIp();
 function pluginLog(message: string): void {
   firebot.logger.info(`${LOG_PREFIX} ${message}`);
 }
+
+/**
+ * Twitch's full subscriber list. Goes to twurple directly, not Firebot's `getSubscriptions()`,
+ * because that one turns any failure into an empty list, which the gift check must not mistake
+ * for "no subscribers".
+ */
+async function fetchSubscribers(): Promise<SubscriptionLike[]> {
+  const api = firebot.twitch.api;
+  const streamerId = api.accounts.streamer.userId;
+  if (!streamerId) {
+    throw new Error("Firebot isn't logged in to your Twitch account");
+  }
+  const subs: Array<{ userId: string; isGift: boolean; gifterDisplayName: string | null }> =
+    await api.streamerClient.subscriptions.getSubscriptionsPaginated(streamerId).getAll();
+  return subs.map((sub) => ({
+    userId: sub.userId,
+    isGift: sub.isGift,
+    gifterDisplayName: sub.gifterDisplayName,
+  }));
+}
+
+/** Finds gifted subs Firebot never reported as an event (see gift-check.ts). */
+const giftCheck = new GiftCheck(fetchSubscribers, pluginLog);
 
 /** The session credit store, shared across effects/variables. Empty on load (session start). */
 const creditStore = new CreditStore(pluginLog);
@@ -88,7 +112,7 @@ const plugin: Plugin<Params> = {
     description:
       "Rolling end-credits served over Firebot's web server, plus a Discord gratitude summary.",
     author: "goproslowyo",
-    version: "0.8.1",
+    version: "0.8.2",
     repo: "https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits",
     // The plugin API this file is written against first shipped in Firebot 5.67.
     minimumFirebotVersion: { major: 5, minor: 67 },
@@ -188,7 +212,7 @@ const plugin: Plugin<Params> = {
 
   // Firebot registers all of these when the plugin loads and unregisters them when it unloads.
   registers: {
-    effects: buildEffects(creditStore, creditsServer, pluginLog),
+    effects: buildEffects(creditStore, creditsServer, pluginLog, giftCheck),
     eventSources: [CREDITS_EVENT_SOURCE],
     variables: [buildGratitudeSummaryVariable(creditStore, pluginLog)],
     httpRoutes: creditsServer.routeDefinition(),
@@ -198,6 +222,7 @@ const plugin: Plugin<Params> = {
     // Fresh session: start with an empty credit store. (Mid-session stream-start clearing is wired
     // by attaching the Clear credits effect to the Stream Online event.)
     creditStore.clear();
+    giftCheck.begin();
     applyParameters(context.parameters);
     firebot.logger.info(
       `${LOG_PREFIX} v${plugin.manifest.version} loaded — live credits preview at ${creditsServer.staticViewUrl()}`,

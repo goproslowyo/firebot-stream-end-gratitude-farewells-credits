@@ -1,4 +1,5 @@
 import type { EffectType } from "@crowbartools/firebot-types";
+import type { GiftCheck } from "../credits/gift-check";
 import type { CreditStore } from "../credits/store";
 
 export const CLEAR_CREDITS_EFFECT_ID = "stream-end-credits:clear-credits";
@@ -10,7 +11,10 @@ type EmptyModel = Record<string, never>;
  * The **Clear credits** effect: empties the credit store. Attach it to the
  * Stream Online event to clear credits at the start of each stream.
  */
-export function buildClearCreditsEffect(store: CreditStore): EffectType<EmptyModel> {
+export function buildClearCreditsEffect(
+  store: CreditStore,
+  giftCheck?: Pick<GiftCheck, "begin">,
+): EffectType<EmptyModel> {
   return {
     definition: {
       id: CLEAR_CREDITS_EFFECT_ID,
@@ -26,6 +30,8 @@ export function buildClearCreditsEffect(store: CreditStore): EffectType<EmptyMod
     `,
     onTriggerEvent: async () => {
       store.clear();
+      // A new stream: note today's subscribers so gifts made from here on can be found later.
+      giftCheck?.begin();
       return true;
     },
   };

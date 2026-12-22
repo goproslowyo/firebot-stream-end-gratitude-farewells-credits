@@ -70,6 +70,22 @@ describe("Generate credits effect", () => {
     expect(effect.definition.outputs?.[0]?.defaultName).toBe("creditsUrl");
   });
 
+  it("adds gifts Firebot missed before building the credits", async () => {
+    const store = new CreditStore();
+    const { server, serve } = makeServer(() => "gen-gift");
+    const giftCheck = {
+      addMissedGifts: jest.fn(async (s: CreditStore) => {
+        s.addCredit({ type: "gift-sub", username: "Skittle", amount: 120 });
+      }),
+    };
+    const effect = buildGenerateCreditsEffect(store, server, undefined, giftCheck);
+
+    await fire(effect);
+
+    expect(giftCheck.addMissedGifts).toHaveBeenCalledWith(store);
+    expect((await serve("gen-gift")).body).toContain("Skittle");
+  });
+
   it("outputs the OBS-ready credits URL for the generated view", async () => {
     const store = new CreditStore();
     store.addCredit({ type: "follow", username: "alice" });

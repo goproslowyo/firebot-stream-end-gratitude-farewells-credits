@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-22
+
+### Added
+
+- **A double-check for gifted subs Firebot misses, such as Twitch's "Gift 'Em All".** Twitch
+  announces a Gift 'Em All with a new kind of message (`gifted_drops_summary`) that Firebot 5.67.0,
+  and the Twurple library it uses, don't support. Firebot runs no event for it, so the gifter was
+  left out of the credits and the Discord post. The plugin now notes your subscriber list when the
+  stream starts and checks it again when the credits roll: gifted subs the events missed are added
+  to the gifter's total, without counting a gift twice. If Twitch doesn't answer within a few
+  seconds, the credits roll with what the events caught. Each step is in Firebot's log (search for
+  `gift check`).
+
+### Known limits
+
+- The double-check hasn't been confirmed with a real Gift 'Em All yet: it depends on how Twitch
+  lists those subs. To fix the cause, Firebot itself has to understand the new message. Until the
+  official version does, there is an unofficial
+  [Firebot 5.67.0 with the Gift 'Em All fix](https://github.com/goproslowyo/Firebot/releases/tag/v5.67.0-giftfix.1)
+  for Macs with Apple Silicon, built from forks of
+  [Firebot](https://github.com/goproslowyo/Firebot/tree/fix/gifted-drops-summary) and
+  [Twurple](https://github.com/goproslowyo/twurple/tree/fix/gifted-drops-summary). It's optional:
+  everything else in the plugin works on the official Firebot.
+
+### Upgrading from 0.8.1
+
+1. Download **firebot-stream-end-credits.js**. In Firebot: **File ▸ Open Data Folder** (on a Mac:
+   the **Firebot** menu), open the `scripts` folder, and replace the old file with it.
+2. **Quit Firebot completely and reopen it.**
+
+No need to re-import the setup, and no settings to change. The check needs a starting list, which
+the plugin takes when Firebot opens and when your stream starts (the setup's **Clear on Stream
+Start** event), so gifts are covered from your next stream on.
+
 ## [0.8.1] - 2026-12-11
 
 ### Fixed
@@ -224,7 +258,8 @@ First public release.
 - End-user **install guide** (`docs/INSTALL.md`) and GitHub Actions for **CI** and **tagged
   releases** (which attach the bundled `.js` and the `.firebotsetup`).
 
-[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.6.0...v0.7.0
