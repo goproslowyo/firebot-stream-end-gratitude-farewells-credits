@@ -99,7 +99,7 @@ like — it never posts anywhere.
   list with the one from the start of the stream, to catch gifts Firebot didn't report. Firebot
   5.67.0 doesn't report Twitch's **Gift 'Em All** button at all. The double-check may catch it; on a
   Mac with Apple Silicon you can also install an unofficial
-  [Firebot with the Gift 'Em All fix](https://github.com/goproslowyo/Firebot/releases/tag/v5.67.0-giftfix.1).
+  [Firebot with the Gift 'Em All fix](https://github.com/goproslowyo/Firebot/releases/tag/v5.67.0-giftfix.2).
 - **When you raid someone at the end of your stream**, the credits roll automatically.
 - **When the credits finish**, OBS switches to the scene you chose.
 - **When your next stream starts**, the list starts fresh.

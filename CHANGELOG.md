@@ -50,7 +50,7 @@ No need to re-import the setup, and no settings to change.
 - The double-check hasn't been confirmed with a real Gift 'Em All yet: it depends on how Twitch
   lists those subs. To fix the cause, Firebot itself has to understand the new message. Until the
   official version does, there is an unofficial
-  [Firebot 5.67.0 with the Gift 'Em All fix](https://github.com/goproslowyo/Firebot/releases/tag/v5.67.0-giftfix.1)
+  [Firebot 5.67.0 with the Gift 'Em All fix](https://github.com/goproslowyo/Firebot/releases/tag/v5.67.0-giftfix.2)
   for Macs with Apple Silicon, built from forks of
   [Firebot](https://github.com/goproslowyo/Firebot/tree/fix/gifted-drops-summary) and
   [Twurple](https://github.com/goproslowyo/twurple/tree/fix/gifted-drops-summary). It's optional:
