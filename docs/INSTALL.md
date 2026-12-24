@@ -92,6 +92,9 @@ like — it never posts anywhere.
 - **While you're live**, Firebot quietly collects everyone to thank: new followers, subs, gift subs,
   cheers, tips, raids, watch streaks, and your mods and VIPs (the first time they chat). Common chat bots
   like StreamElements and Nightbot are left out — see **Never Thank These People** below.
+- **Bits count however they're spent**: cheers, Power-ups (Gigantify an Emote, On-Screen Celebration,
+  Message Effects) and your own custom Power-ups add up to one total per person. Bits spent in Twitch
+  extensions aren't counted, because Twitch doesn't report them to Firebot.
 - **Gift subs are double-checked.** When the credits roll, the plugin compares your subscriber
   list with the one from the start of the stream, to catch gifts Firebot didn't report. Firebot
   5.67.0 doesn't report Twitch's **Gift 'Em All** button at all. The double-check may catch it; on a

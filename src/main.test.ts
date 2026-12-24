@@ -18,7 +18,8 @@ jest.mock("@crowbartools/firebot-types", () => ({
   __esModule: true,
   default: {
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
-    events: { trigger: jest.fn(() => Promise.resolve()) },
+    events: { trigger: jest.fn(() => Promise.resolve()), onTriggered: jest.fn() },
+    twitch: { api: { accounts: { streamer: { userId: "1" } } } },
   },
 }));
 
@@ -27,7 +28,7 @@ jest.mock("./server/lan-ip", () => ({ detectLanIp: () => "192.168.7.7" }));
 
 const mockedFirebot = firebot as unknown as {
   logger: { info: jest.Mock; error: jest.Mock };
-  events: { trigger: jest.Mock };
+  events: { trigger: jest.Mock; onTriggered: jest.Mock };
 };
 
 // Minimal shape of an effect we fire in tests.
@@ -116,7 +117,7 @@ beforeEach(() => {
 describe("plugin manifest", () => {
   it("reports name and version", () => {
     expect(plugin.manifest.name).toBe("Stream-End Gratitude, Farewells & Credits");
-    expect(plugin.manifest.version).toBe("0.8.2");
+    expect(plugin.manifest.version).toBe("0.8.3");
   });
 
   it("requires Firebot 5.67, the first release with the plugin API", () => {
@@ -130,6 +131,20 @@ describe("plugin manifest", () => {
     expect(exported.manifest).toBeDefined();
     expect(exported.getScriptManifest).toBeUndefined();
     expect(exported.run).toBeUndefined();
+  });
+});
+
+describe("Power-ups and sub upgrades", () => {
+  it("credits them with no event set up in Firebot", async () => {
+    load();
+    const onTriggered = mockedFirebot.events.onTriggered.mock.calls[0][0];
+    onTriggered({
+      source: { id: "twitch" },
+      event: { id: "bits-powerup-gigantified-emote" },
+      meta: { username: "orbitalgun_", userId: "42", bits: 50 },
+    });
+    const { body } = await serve(STATIC_VIEW_ROUTE);
+    expect(body).toMatch(/orbitalgun_<\/span><span class="credit__amount">50</);
   });
 });
 
@@ -218,7 +233,7 @@ describe("plugin.onLoad", () => {
 
     expect(mockedFirebot.logger.info).toHaveBeenCalledWith(
       expect.stringContaining(
-        `v0.8.2 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
+        `v0.8.3 loaded — live credits preview at http://192.168.1.50:7472/plugins/${CREDITS_ROUTE_PREFIX}/${STATIC_VIEW_ROUTE}`,
       ),
     );
   });

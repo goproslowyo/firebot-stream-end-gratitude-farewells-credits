@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-23
+
+### Fixed
+
+- **Bits spent on Power-ups are now credited.** Gigantify an Emote, On-Screen Celebration, Message
+  Effects and your own custom Power-ups count toward the viewer's **Cheers** total. Firebot reports
+  each as its own event, and the plugin only counted normal cheers.
+- **Upgrades to a paid sub are now credited** under Subscribers: from a Prime sub, or from a gifted
+  sub.
+
+Both work without re-importing the setup or adding events. If you already added your own **Register
+Event** for one of these, nothing is counted twice.
+
+### Known limits
+
+- Bits spent in Twitch extensions, and resubs that renew without being shared in chat, still aren't
+  credited: Twitch doesn't send Firebot anything for them.
+
+### Upgrading from 0.8.2
+
+1. Download **firebot-stream-end-credits.js**. In Firebot: **File ▸ Open Data Folder** (on a Mac:
+   the **Firebot** menu), open the `scripts` folder, and replace the old file with it.
+2. **Quit Firebot completely and reopen it.**
+
+No need to re-import the setup, and no settings to change.
+
 ## [0.8.2] - 2026-12-22
 
 ### Added
@@ -258,7 +284,8 @@ First public release.
 - End-user **install guide** (`docs/INSTALL.md`) and GitHub Actions for **CI** and **tagged
   releases** (which attach the bundled `.js` and the `.firebotsetup`).
 
-[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits/compare/v0.7.0...v0.8.0

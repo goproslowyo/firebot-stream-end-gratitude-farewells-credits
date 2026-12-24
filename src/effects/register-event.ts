@@ -1,4 +1,5 @@
 import type { EffectType } from "@crowbartools/firebot-types";
+import { autoCreditType } from "../credits/auto-events";
 import { type EventMetadata, extractCredit } from "../credits/extract";
 import type { CreditStore } from "../credits/store";
 import { BUILT_IN_CREDIT_TYPES, type BuiltInCreditType } from "../credits/types";
@@ -48,6 +49,13 @@ export function buildRegisterEventEffect(
         return true;
       }
       const { metadata } = trigger;
+      // Test runs ("manual") never reach the plugin's own listener, so those are credited here.
+      if (
+        trigger.type === "event" &&
+        autoCreditType(metadata.eventSource?.id, metadata.event?.id) === effect.creditType
+      ) {
+        return true;
+      }
       const eventData = (metadata.eventData ?? {}) as EventMetadata;
       const data: EventMetadata = { username: metadata.username, ...eventData };
       const credit = extractCredit(effect.creditType, data);

@@ -5,10 +5,15 @@ import { buildRegisterEventEffect } from "./register-event";
 type Effect = ReturnType<typeof buildRegisterEventEffect>;
 type TriggerEvent = Parameters<Effect["onTriggerEvent"]>[0];
 
-function fire(effect: Effect, model: { creditType: string }, metadata: Record<string, unknown>) {
+function fire(
+  effect: Effect,
+  model: { creditType: string },
+  metadata: Record<string, unknown>,
+  type = "event",
+) {
   const event = {
     effect: model,
-    trigger: { type: "event", metadata },
+    trigger: { type, metadata },
     sendDataToOverlay: jest.fn(),
     abortSignal: new AbortController().signal,
   } as unknown as TriggerEvent;
@@ -56,6 +61,32 @@ describe("Register event effect (automatic)", () => {
     await fire(effect, { creditType: "follow" }, {});
 
     expect(store.snapshot()).toEqual([]);
+  });
+
+  describe("on an event the plugin already credits by itself", () => {
+    const metadata = {
+      event: { id: "bits-powerup-celebration" },
+      eventSource: { id: "twitch" },
+      eventData: { username: "erin", bits: 40 },
+    };
+
+    it("doesn't count the same bits twice", async () => {
+      const store = new CreditStore();
+      await fire(buildRegisterEventEffect(store), { creditType: "cheer" }, metadata);
+      expect(store.snapshot()).toEqual([]);
+    });
+
+    it("still credits a Test run, which the plugin doesn't hear about", async () => {
+      const store = new CreditStore();
+      await fire(buildRegisterEventEffect(store), { creditType: "cheer" }, metadata, "manual");
+      expect(store.snapshot()).toEqual([{ type: "cheer", username: "erin", amount: 40 }]);
+    });
+
+    it("still credits a different credit type", async () => {
+      const store = new CreditStore();
+      await fire(buildRegisterEventEffect(store), { creditType: "vip" }, metadata);
+      expect(store.snapshot()).toEqual([{ type: "vip", username: "erin" }]);
+    });
   });
 
   // Shaped like a real StreamElements tip: Firebot puts the streamer's login in `username`.

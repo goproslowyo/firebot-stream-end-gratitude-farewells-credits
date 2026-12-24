@@ -1,4 +1,5 @@
 import firebot, { type Plugin } from "@crowbartools/firebot-types";
+import { creditTriggeredEvent } from "./credits/auto-events";
 import { GiftCheck, type SubscriptionLike } from "./credits/gift-check";
 import { DEFAULT_NEVER_THANK, parseNeverThank } from "./credits/never-thank";
 import { CreditStore } from "./credits/store";
@@ -112,7 +113,7 @@ const plugin: Plugin<Params> = {
     description:
       "Rolling end-credits served over Firebot's web server, plus a Discord gratitude summary.",
     author: "goproslowyo",
-    version: "0.8.2",
+    version: "0.8.3",
     repo: "https://github.com/goproslowyo/firebot-stream-end-gratitude-farewells-credits",
     // The plugin API this file is written against first shipped in Firebot 5.67.
     minimumFirebotVersion: { major: 5, minor: 67 },
@@ -224,6 +225,10 @@ const plugin: Plugin<Params> = {
     creditStore.clear();
     giftCheck.begin();
     applyParameters(context.parameters);
+    // Firebot drops this listener itself when the plugin unloads.
+    firebot.events.onTriggered((event) =>
+      creditTriggeredEvent(creditStore, event, firebot.twitch.api.accounts.streamer.userId),
+    );
     firebot.logger.info(
       `${LOG_PREFIX} v${plugin.manifest.version} loaded — live credits preview at ${creditsServer.staticViewUrl()}`,
     );
